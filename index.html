@@ -1,1079 +1,1501 @@
 <!DOCTYPE html>
 <html lang="zh-HK">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>圓形偵探AI大挑戰 (Visual Edition)</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Fredoka:wght@600;700&display=swap" rel="stylesheet">
-    <style>
-        body {
-            font-family: 'Noto Sans TC', sans-serif;
-            background-color: #0b1121;
-            color: #f8fafc;
-            touch-action: manipulation;
-            user-select: none;
-            -webkit-user-select: none;
-        }
-        .font-num {
-            font-family: 'Fredoka', 'Noto Sans TC', sans-serif;
-        }
-        /* 偵探網格背景 */
-        .bg-detective-grid {
-            background-image: 
-                linear-gradient(to right, rgba(56, 189, 248, 0.07) 1px, transparent 1px),
-                linear-gradient(to bottom, rgba(56, 189, 248, 0.07) 1px, transparent 1px);
-            background-size: 32px 32px;
-        }
-        /* 發光特效 */
-        .glow-yellow {
-            filter: drop-shadow(0 0 8px rgba(250, 204, 21, 0.8));
-        }
-        .glow-mint {
-            filter: drop-shadow(0 0 8px rgba(52, 211, 153, 0.8));
-        }
-        .glow-pink {
-            filter: drop-shadow(0 0 8px rgba(244, 114, 182, 0.8));
-        }
-        /* SVG 互動線段懸停與點擊效果 */
-        .interactive-line {
-            cursor: pointer;
-            transition: stroke-width 0.2s, filter 0.2s;
-        }
-        .interactive-line:hover {
-            stroke-width: 9px;
-        }
-        /* 動畫 */
-        @keyframes pulse-ring {
-            0% { transform: scale(0.8); opacity: 0.9; }
-            100% { transform: scale(1.8); opacity: 0; }
-        }
-        .animate-ring {
-            transform-origin: center;
-            animation: pulse-ring 1.5s infinite cubic-bezier(0.215, 0.61, 0.355, 1);
-        }
-        @keyframes float {
-            0%, 100% { transform: translateY(0px); }
-            50% { transform: translateY(-6px); }
-        }
-        .animate-float {
-            animation: float 3s ease-in-out infinite;
-        }
-        @keyframes shake {
-            0%, 100% { transform: translateX(0); }
-            25% { transform: translateX(-6px); }
-            75% { transform: translateX(6px); }
-        }
-        .animate-shake {
-            animation: shake 0.35s ease-in-out;
-        }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>圓形偵探 AI 大挑戰（五年級新課程版）</title>
+<style>
+  :root {
+    --navy: #1B365D;
+    --blue: #1D6FA5;
+    --teal: #2A9D8F;
+    --gold: #E9A825;
+    --red: #D64045;
+    --bg: #F1F5F9;
+    --card: #FFFFFF;
+    --text: #1E293B;
+    --muted: #64748B;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+  body {
+    margin: 0;
+    font-family: "Microsoft JhengHei", "PingFang HK", "Noto Sans CJK HK", system-ui, -apple-system, sans-serif;
+    background: linear-gradient(135deg, #E0F2FE 0%, #F8FAFC 55%, #FEF3C7 100%);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 12px;
+  }
+  .app {
+    max-width: 820px;
+    margin: 0 auto;
+    background: var(--card);
+    border-radius: 22px;
+    box-shadow: 0 12px 32px rgba(27, 54, 93, 0.14);
+    overflow: hidden;
+    border: 3px solid var(--navy);
+  }
+  header {
+    background: var(--navy);
+    color: #fff;
+    padding: 14px 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    border-bottom: 4px solid var(--gold);
+  }
+  header h1 {
+    margin: 0;
+    font-size: 1.25rem;
+    letter-spacing: 0.5px;
+  }
+  .subtitle {
+    font-size: 0.78rem;
+    color: #FDE68A;
+    font-weight: 600;
+  }
+  .progress-wrap {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+  .step-dot {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.2);
+    color: #fff;
+    font-weight: 800;
+    font-size: 0.85rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    border: 2px solid transparent;
+    transition: transform 0.2s, background 0.2s, box-shadow 0.2s;
+  }
+  .step-dot.active {
+    background: var(--gold);
+    color: var(--navy);
+    transform: scale(1.12);
+    border-color: #fff;
+  }
+  .step-dot.done {
+    background: var(--teal);
+    color: #fff;
+  }
+  .step-dot.locked {
+    background: rgba(148,163,184,0.35);
+    color: rgba(255,255,255,0.8);
+    border: 2px dashed rgba(255,255,255,0.5);
+    font-size: 0.78rem;
+  }
+  .step-dot.remind {
+    animation: dotPulse 0.6s ease 2;
+  }
+  @keyframes dotPulse {
+    0%, 100% { transform: scale(1); box-shadow: none; }
+    50% { transform: scale(1.22); box-shadow: 0 0 12px #FDE68A; border-color: #FDE68A; }
+  }
+  .ai-bar {
+    background: #EBF8F5;
+    border-bottom: 2px solid #99F6E4;
+    padding: 10px 18px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    transition: background 0.25s, border-color 0.25s;
+  }
+  .ai-bar.mood-warn {
+    background: #FEF2F2;
+    border-bottom-color: #FCA5A5;
+  }
+  .ai-bar.mood-good {
+    background: #ECFDF5;
+    border-bottom-color: #6EE7B7;
+  }
+  .ai-bar.shake-bar {
+    animation: barShake 0.42s ease;
+  }
+  @keyframes barShake {
+    0%, 100% { transform: translateX(0); }
+    18% { transform: translateX(-7px); }
+    36% { transform: translateX(7px); }
+    54% { transform: translateX(-5px); }
+    72% { transform: translateX(5px); }
+    90% { transform: translateX(-2px); }
+  }
+  .ai-avatar {
+    width: 46px;
+    height: 46px;
+    min-width: 46px;
+    border-radius: 50%;
+    background: var(--navy);
+    color: var(--gold);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.5rem;
+    border: 2px solid var(--gold);
+  }
+  .ai-msg {
+    font-size: 0.96rem;
+    line-height: 1.45;
+    font-weight: 600;
+    color: var(--navy);
+  }
+  .ai-msg.warn { color: #991B1B; }
+  .ai-msg.good { color: #065F46; }
+  main {
+    padding: 18px;
+    min-height: 430px;
+  }
+  .stage { display: none; animation: fadeIn 0.3s ease; }
+  .stage.active { display: block; }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .stage-title {
+    margin: 0 0 8px 0;
+    color: var(--navy);
+    font-size: 1.18rem;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .badge-pill {
+    background: var(--blue);
+    color: #fff;
+    font-size: 0.78rem;
+    padding: 3px 10px;
+    border-radius: 99px;
+  }
+  .prompt-card {
+    background: #F0F7FF;
+    border-left: 5px solid var(--blue);
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--navy);
+    margin-bottom: 14px;
+  }
+  .canvas-box {
+    background: #FFFFFF;
+    border: 2px solid #CBD5E1;
+    border-radius: 16px;
+    padding: 10px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-direction: column;
+    position: relative;
+  }
+  svg.game-svg {
+    width: 100%;
+    max-width: 340px;
+    height: auto;
+    touch-action: none;
+  }
+  .clickable-line {
+    cursor: pointer;
+    transition: opacity 0.2s, filter 0.2s;
+  }
+  .clickable-line:hover { opacity: 0.85; }
+  .flash-wrong {
+    animation: wrongBlink 0.55s ease;
+  }
+  .flash-wrong line.vis,
+  .flash-wrong circle.vis {
+    stroke: #DC2626 !important;
+  }
+  .flash-wrong text {
+    fill: #B91C1C !important;
+  }
+  @keyframes wrongBlink {
+    0%, 100% { opacity: 1; filter: drop-shadow(0 0 0 rgba(220,38,38,0)); }
+    20%, 60% { opacity: 0.25; filter: drop-shadow(0 0 8px rgba(220,38,38,0.95)); }
+    40%, 80% { opacity: 1; filter: drop-shadow(0 0 10px rgba(220,38,38,0.95)); }
+  }
+  .line-correct {
+    animation: correctGlow 0.9s ease infinite alternate;
+  }
+  @keyframes correctGlow {
+    from { filter: drop-shadow(0 0 3px rgba(233,168,37,0.7)); }
+    to { filter: drop-shadow(0 0 11px rgba(42,157,143,0.95)); }
+  }
+  .svg-locked .clickable-line { cursor: default; }
+  .ruler-readout {
+    background: var(--navy);
+    color: #FDE68A;
+    padding: 6px 16px;
+    border-radius: 99px;
+    font-size: 1.08rem;
+    font-weight: 800;
+    margin-bottom: 8px;
+    letter-spacing: 0.5px;
+    transition: background 0.2s, color 0.2s, box-shadow 0.2s;
+  }
+  .ruler-readout.win {
+    background: var(--gold);
+    color: var(--navy);
+    box-shadow: 0 0 16px rgba(233,168,37,0.85);
+  }
+  .diam-glow {
+    opacity: 0;
+    transition: opacity 0.18s ease;
+    pointer-events: none;
+  }
+  .diam-glow.on {
+    opacity: 1;
+    animation: glowPulse 1.1s ease-in-out infinite alternate;
+  }
+  @keyframes glowPulse {
+    from { opacity: 0.55; }
+    to { opacity: 0.95; }
+  }
+  .btn-row {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin-top: 14px;
+  }
+  button.btn {
+    border: none;
+    border-radius: 12px;
+    padding: 10px 18px;
+    font-size: 0.96rem;
+    font-weight: 800;
+    cursor: pointer;
+    font-family: inherit;
+    transition: transform 0.12s, box-shadow 0.12s, opacity 0.15s;
+  }
+  button.btn:active { transform: scale(0.96); }
+  button.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn-primary { background: var(--blue); color: #fff; box-shadow: 0 4px 0 #144d73; }
+  .btn-gold { background: var(--gold); color: var(--navy); box-shadow: 0 4px 0 #b88212; }
+  .btn-teal { background: var(--teal); color: #fff; box-shadow: 0 4px 0 #1d7066; }
+  .btn-red { background: var(--red); color: #fff; box-shadow: 0 4px 0 #9b262a; }
+  .btn-outline { background: #fff; color: var(--navy); border: 2px solid var(--navy); }
+  .keypad {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
+    max-width: 340px;
+    margin: 12px auto 0;
+  }
+  .keypad button {
+    padding: 12px 0;
+    font-size: 1.15rem;
+    font-weight: 800;
+    border: 2px solid #CBD5E1;
+    border-radius: 10px;
+    background: #F8FAFC;
+    color: var(--navy);
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .keypad button:active { background: #E0F2FE; transform: scale(0.96); }
+  .ans-display {
+    font-size: 1.6rem;
+    font-weight: 900;
+    color: var(--navy);
+    background: #FFFBEB;
+    border: 3px solid var(--gold);
+    border-radius: 12px;
+    padding: 6px 24px;
+    min-width: 118px;
+    text-align: center;
+    margin: 8px auto;
+    transition: background 0.2s, border-color 0.2s;
+  }
+  .ans-display.error {
+    background: #FEF2F2;
+    border-color: var(--red);
+    color: #991B1B;
+    animation: barShake 0.4s ease;
+  }
+  .ans-display.ok {
+    background: #ECFDF5;
+    border-color: var(--teal);
+    color: #065F46;
+  }
+  #chestIcon {
+    font-size: 3.2rem;
+    line-height: 1;
+    display: inline-block;
+  }
+  #chestIcon.shake { animation: barShake 0.4s ease; }
+  #chestIcon.unlock { animation: popBounce 0.55s ease; }
+  @keyframes popBounce {
+    0% { transform: scale(1); }
+    40% { transform: scale(1.28) rotate(-6deg); }
+    70% { transform: scale(0.95) rotate(4deg); }
+    100% { transform: scale(1) rotate(0); }
+  }
+  .chest-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    justify-content: center;
+    align-items: center;
+  }
+  .trap-card {
+    background: #FFFBEB;
+    border: 2px solid #FCD34D;
+    border-radius: 14px;
+    padding: 14px;
+    text-align: center;
+    max-width: 440px;
+    margin: 0 auto;
+    transition: border-color 0.2s;
+  }
+  .trap-card.shake-wrong {
+    border-color: var(--red);
+    animation: barShake 0.42s ease;
+  }
+  .art-palette {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+  }
+  .swatch {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    border: 3px solid transparent;
+    cursor: pointer;
+    transition: transform 0.12s;
+  }
+  .swatch.active { border-color: var(--navy); transform: scale(1.15); }
+  canvas#artCanvas {
+    border: 2px dashed var(--blue);
+    border-radius: 14px;
+    background: #FFFFFF;
+    width: 100%;
+    max-width: 460px;
+    aspect-ratio: 460 / 310;
+    height: auto;
+    display: block;
+    cursor: crosshair;
+    touch-action: none;
+  }
+  .medal-banner {
+    background: linear-gradient(135deg, #1B365D, #1D6FA5);
+    color: #fff;
+    padding: 12px 16px;
+    border-radius: 14px;
+    text-align: center;
+    margin-bottom: 12px;
+    border: 2px solid var(--gold);
+  }
+  .medal-banner strong { color: #FDE68A; font-size: 1.15rem; }
+  .demo-tag {
+    display: inline-block;
+    background: rgba(255,255,255,0.2);
+    color: #FDE68A;
+    border: 1px solid #FDE68A;
+    font-size: 0.72rem;
+    padding: 2px 8px;
+    border-radius: 99px;
+    margin-left: 6px;
+    vertical-align: middle;
+  }
+  .note-wrap {
+    margin-top: 10px;
+  }
+  .note-box {
+    width: 100%;
+    padding: 10px;
+    border: 2px solid #CBD5E1;
+    border-radius: 10px;
+    font-family: inherit;
+    font-size: 0.95rem;
+    user-select: text;
+    resize: vertical;
+  }
+  .note-status {
+    font-size: 0.75rem;
+    color: var(--muted);
+    text-align: right;
+    margin-top: 2px;
+    min-height: 1.1em;
+  }
+  .slider-wrap {
+    width: 100%;
+    max-width: 320px;
+    margin-top: 6px;
+    text-align: center;
+  }
+  input[type=range] {
+    width: 100%;
+    accent-color: var(--blue);
+    height: 10px;
+  }
+  footer {
+    background: #F8FAFC;
+    border-top: 1px solid #E2E8F0;
+    padding: 8px 16px;
+    text-align: center;
+    font-size: 0.78rem;
+    color: var(--muted);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .teacher-toggle {
+    background: transparent;
+    border: 1px solid #CBD5E1;
+    color: #64748B;
+    border-radius: 99px;
+    padding: 2px 10px;
+    font-size: 0.72rem;
+    font-family: inherit;
+    cursor: pointer;
+  }
+  .teacher-toggle.on {
+    border-color: var(--gold);
+    color: var(--navy);
+    background: #FEF3C7;
+    font-weight: 700;
+  }
+</style>
 </head>
-<body class="bg-detective-grid min-h-screen flex flex-col justify-between overflow-x-hidden">
+<body>
+<div class="app">
+  <header>
+    <div>
+      <h1>🕵️ 圓形偵探 AI 大挑戰</h1>
+      <div class="subtitle">佛教林炳炎紀念學校 ｜ 小五數學（圓心・半徑・直徑・圓周）</div>
+    </div>
+    <div class="progress-wrap" id="progressDots">
+      <div class="step-dot active" data-stage="1" onclick="goStage(1)" title="第 1 關">1</div>
+      <div class="step-dot" data-stage="2" onclick="goStage(2)" title="第 2 關">2</div>
+      <div class="step-dot" data-stage="3" onclick="goStage(3)" title="第 3 關">3</div>
+      <div class="step-dot" data-stage="4" onclick="goStage(4)" title="第 4 關">4</div>
+      <div class="step-dot locked" data-stage="5" onclick="goStage(5)" title="完成第 1 至 4 關後解鎖">🔒</div>
+    </div>
+  </header>
 
-    <!-- 頂部導航與關卡進度條 -->
-    <header class="w-full bg-slate-900/90 border-b border-sky-500/30 px-4 py-3 sticky top-0 z-30 backdrop-blur-md">
-        <div class="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-2">
-            <!-- 標題 -->
-            <div class="flex items-center gap-2.5">
-                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center shadow-lg shadow-amber-500/20 text-slate-900 font-black text-xl">
-                    🔍
-                </div>
-                <div>
-                    <h1 class="text-lg sm:text-xl font-black tracking-wide text-transparent bg-clip-text bg-gradient-to-r from-amber-300 via-yellow-200 to-emerald-300">
-                        圓形偵探AI大挑戰
-                    </h1>
-                    <p class="text-xs text-sky-300/80 hidden sm:block">香港小五數學 • 圖形與空間互動特訓</p>
-                </div>
-            </div>
+  <div class="ai-bar" id="aiBar">
+    <div class="ai-avatar">🤖</div>
+    <div class="ai-msg" id="aiMsg">歡迎加入圓形偵探社！請同桌輪流操作，準備好就開始第 1 關破案啦！</div>
+  </div>
 
-            <!-- 5關進度指示器 -->
-            <div class="flex items-center gap-1.5 sm:gap-2" id="level-indicators">
-                <button onclick="jumpToLevel(1)" id="ind-1" class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl font-num font-bold text-sm sm:text-base flex items-center justify-center border-2 transition-all bg-amber-400 text-slate-900 border-amber-300 shadow-md shadow-amber-400/30">1</button>
-                <div class="w-3 sm:w-5 h-1 rounded bg-slate-700" id="line-1"></div>
-                <button onclick="jumpToLevel(2)" id="ind-2" class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl font-num font-bold text-sm sm:text-base flex items-center justify-center border-2 transition-all bg-slate-800 text-slate-400 border-slate-700">2</button>
-                <div class="w-3 sm:w-5 h-1 rounded bg-slate-700" id="line-2"></div>
-                <button onclick="jumpToLevel(3)" id="ind-3" class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl font-num font-bold text-sm sm:text-base flex items-center justify-center border-2 transition-all bg-slate-800 text-slate-400 border-slate-700">3</button>
-                <div class="w-3 sm:w-5 h-1 rounded bg-slate-700" id="line-3"></div>
-                <button onclick="jumpToLevel(4)" id="ind-4" class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl font-num font-bold text-sm sm:text-base flex items-center justify-center border-2 transition-all bg-slate-800 text-slate-400 border-slate-700">4</button>
-                <div class="w-3 sm:w-5 h-1 rounded bg-slate-700" id="line-4"></div>
-                <button onclick="jumpToLevel(5)" id="ind-5" class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl font-num font-bold text-sm sm:text-base flex items-center justify-center border-2 transition-all bg-slate-800 text-slate-400 border-slate-700">🎨</button>
-            </div>
+  <main>
+    <!-- STAGE 1: 神眼辨識 -->
+    <section class="stage active" id="stage1">
+      <h2 class="stage-title"><span class="badge-pill">第 1 關</span> 神眼辨識：找出圓的各個部分</h2>
+      <div class="prompt-card" id="s1Prompt">任務 1/3：請直接點擊圖中真正的「直徑」！（提示：O 是圓心）</div>
+      <div class="canvas-box">
+        <svg class="game-svg" viewBox="0 0 320 320" id="s1Svg"></svg>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-gold" id="s1NextBtn" style="display:none;" onclick="advanceStage1()">下一個線索 ➜</button>
+      </div>
+    </section>
+
+    <!-- STAGE 2: 尋找最長線段 -->
+    <section class="stage" id="stage2">
+      <h2 class="stage-title"><span class="badge-pill">第 2 關</span> 尋找最長的線段</h2>
+      <div class="prompt-card">上下拖拉這條橫線（或使用下方滑桿），觀察數位尺規：放在哪個位置才會最長？</div>
+      <div class="canvas-box">
+        <div class="ruler-readout" id="rulerReadout">線段長度：6.0 cm</div>
+        <svg class="game-svg" viewBox="0 0 320 320" id="s2Svg">
+          <defs>
+            <filter id="goldGlow" x="-30%" y="-80%" width="160%" height="260%">
+              <feGaussianBlur stdDeviation="5" result="blur"/>
+              <feMerge>
+                <feMergeNode in="blur"/>
+                <feMergeNode in="SourceGraphic"/>
+              </feMerge>
+            </filter>
+          </defs>
+          <circle cx="160" cy="160" r="120" fill="#F0F7FF" stroke="#1B365D" stroke-width="4"/>
+          <line x1="40" y1="160" x2="280" y2="160" stroke="#CBD5E1" stroke-width="2" stroke-dasharray="6,6"/>
+          <!-- 金色直徑發光層（吸附圓心時亮起） -->
+          <g id="dragGlowGroup" class="diam-glow">
+            <line id="dragLineGlow" x1="40" y1="160" x2="280" y2="160" stroke="#FBBF24" stroke-width="18" stroke-linecap="round" filter="url(#goldGlow)" opacity="0.75"/>
+            <circle id="dragGlowL" cx="40" cy="160" r="15" fill="#FDE68A" opacity="0.8"/>
+            <circle id="dragGlowR" cx="280" cy="160" r="15" fill="#FDE68A" opacity="0.8"/>
+            <circle cx="160" cy="160" r="14" fill="none" stroke="#F59E0B" stroke-width="3"/>
+          </g>
+          <circle id="s2CenterDot" cx="160" cy="160" r="7" fill="#E9A825" stroke="#1B365D" stroke-width="2"/>
+          <text x="160" y="185" text-anchor="middle" font-size="14" font-weight="bold" fill="#1B365D">圓心 O</text>
+          <line id="dragLine" x1="88" y1="64" x2="232" y2="64" stroke="#1D6FA5" stroke-width="7" stroke-linecap="round"/>
+          <circle id="dragEndL" cx="88" cy="64" r="8" fill="#1D6FA5"/>
+          <circle id="dragEndR" cx="232" cy="64" r="8" fill="#1D6FA5"/>
+          <rect id="dragHit" x="24" y="40" width="272" height="48" fill="transparent" style="cursor:ns-resize;"/>
+        </svg>
+        <div class="slider-wrap">
+          <input type="range" id="s2Slider" min="-112" max="112" value="-96" aria-label="上下移動橫線位置" oninput="updateDragY(parseFloat(this.value))">
         </div>
-    </header>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-teal" id="s2NextBtn" style="display:none;" onclick="goStage(3)">驗證成功！前往第 3 關 ➜</button>
+      </div>
+    </section>
 
-    <!-- 主遊戲區 -->
-    <main class="flex-1 w-full max-w-5xl mx-auto px-4 py-4 sm:py-6 flex flex-col gap-4">
+    <!-- STAGE 3: 寶箱密碼鎖 -->
+    <section class="stage" id="stage3">
+      <h2 class="stage-title"><span class="badge-pill">第 3 關</span> 寶箱密碼鎖：半徑與直徑的秘密</h2>
+      <div class="prompt-card" id="s3Prompt">題目 1/2：圓形的半徑是 6 cm，請問它的直徑是多少 cm？</div>
+      <div class="chest-grid">
+        <div class="canvas-box" style="min-width:250px;">
+          <svg viewBox="0 0 240 240" width="210" height="210" id="s3Svg"></svg>
+        </div>
+        <div style="text-align:center;">
+          <div id="chestIcon">🔒</div>
+          <div style="font-size:0.88rem; color:#475569; font-weight:700;">輸入密碼（數字）</div>
+          <div class="ans-display" id="s3Ans">?</div>
+          <div class="keypad">
+            <button type="button" onclick="s3Key('1')">1</button>
+            <button type="button" onclick="s3Key('2')">2</button>
+            <button type="button" onclick="s3Key('3')">3</button>
+            <button type="button" onclick="s3Key('4')">4</button>
+            <button type="button" onclick="s3Key('5')">5</button>
+            <button type="button" onclick="s3Key('6')">6</button>
+            <button type="button" onclick="s3Key('7')">7</button>
+            <button type="button" onclick="s3Key('8')">8</button>
+            <button type="button" onclick="s3Key('9')">9</button>
+            <button type="button" onclick="s3Key('0')">0</button>
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn btn-outline" id="s3BackBtn" onclick="s3Backspace()">⌫ 退格</button>
+            <button type="button" class="btn btn-outline" id="s3ClearBtn" onclick="s3Clear()">清除</button>
+            <button type="button" class="btn btn-primary" id="s3CheckBtn" onclick="s3Check()">開鎖！</button>
+            <button type="button" class="btn btn-teal" id="s3NextBtn" style="display:none;" onclick="s3Advance()">下一題 ➜</button>
+          </div>
+        </div>
+      </div>
+    </section>
 
-        <!-- AI 偵探助手對話框 -->
-        <section id="ai-assistant-box" class="bg-slate-800/90 border-2 border-sky-400/40 rounded-2xl p-3.5 sm:p-4 shadow-xl flex items-start sm:items-center gap-3.5 relative overflow-hidden">
-            <div class="absolute top-0 right-0 px-2.5 py-0.5 bg-sky-500/20 text-sky-300 text-[10px] font-bold rounded-bl-xl tracking-wider">
-                AI 幾何偵探助手
-            </div>
-            <!-- AI 機器人頭像 SVG -->
-            <div class="w-14 h-14 sm:w-16 sm:h-16 shrink-0 rounded-2xl bg-gradient-to-b from-sky-400 to-blue-600 p-1 shadow-lg shadow-sky-500/30 animate-float flex items-center justify-center">
-                <svg viewBox="0 0 100 100" class="w-full h-full">
-                    <rect x="20" y="25" width="60" height="50" rx="14" fill="#0f172a"/>
-                    <!-- 天線 -->
-                    <line x1="50" y1="25" x2="50" y2="10" stroke="#fbbf24" stroke-width="5" stroke-linecap="round"/>
-                    <circle cx="50" cy="10" r="6" fill="#34d399"/>
-                    <!-- 眼睛 -->
-                    <circle cx="38" cy="48" r="7" fill="#38bdf8"/>
-                    <circle cx="62" cy="48" r="7" fill="#38bdf8"/>
-                    <circle cx="40" cy="46" r="2.5" fill="#ffffff"/>
-                    <circle cx="64" cy="46" r="2.5" fill="#ffffff"/>
-                    <!-- 偵探放大鏡框 -->
-                    <circle cx="62" cy="48" r="12" fill="none" stroke="#fbbf24" stroke-width="3"/>
-                    <!-- 微笑嘴巴 -->
-                    <path d="M 40 62 Q 50 70 60 62" fill="none" stroke="#34d399" stroke-width="4" stroke-linecap="round"/>
-                </svg>
-            </div>
-            <!-- 訊息文字區 -->
-            <div class="flex-1 pr-2">
-                <div class="flex items-center gap-2 mb-1">
-                    <span id="stage-badge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-400 text-slate-900">
-                        第 1 關：神眼辨識
-                    </span>
-                    <span id="sub-progress" class="text-xs font-bold text-emerald-300"></span>
-                </div>
-                <p id="ai-message" class="text-base sm:text-lg font-bold text-white leading-snug">
-                    歡迎加入圓形偵探社！請直接在下方的圓形圖中，點擊代表「弦」的線段！
-                </p>
-            </div>
-        </section>
+    <!-- STAGE 4: 偵探抓錯處 -->
+    <section class="stage" id="stage4">
+      <h2 class="stage-title"><span class="badge-pill">第 4 關</span> 偵探抓錯處：破解常見迷思</h2>
+      <div class="trap-card" id="s4Card">
+        <div class="prompt-card" id="s4Claim" style="margin-bottom:10px;"></div>
+        <svg viewBox="0 0 280 240" width="260" height="220" id="s4Svg" style="background:#fff; border-radius:12px; border:2px solid #E2E8F0;"></svg>
+        <div class="btn-row" id="s4Btns">
+          <button type="button" class="btn btn-teal" id="s4TrueBtn" onclick="s4Answer(true)">✔ 講得對！</button>
+          <button type="button" class="btn btn-red" id="s4FalseBtn" onclick="s4Answer(false)">✘ 有破綻，講錯了！</button>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn btn-gold" id="s4NextBtn" style="display:none;" onclick="s4Advance()">下一宗案件 ➜</button>
+        </div>
+      </div>
+    </section>
 
-        <!-- 互動視覺畫布舞台 -->
-        <section id="game-stage" class="flex-1 bg-slate-900/80 border-2 border-slate-700/80 rounded-3xl p-4 sm:p-6 shadow-2xl flex flex-col items-center justify-center relative min-h-[380px] sm:min-h-[430px]">
-            <!-- 動態內容將由 JS 渲染於此 -->
-        </section>
+    <!-- STAGE 5: AI 圓美藝術工坊 -->
+    <section class="stage" id="stage5">
+      <h2 class="stage-title"><span class="badge-pill">第 5 關</span> AI「圓」美藝術工坊</h2>
+      <div class="medal-banner" id="medalBanner">
+        🏅 恭喜通關！正式頒發 <strong>「榮譽圓形大偵探」</strong> 徽章！<span class="demo-tag" id="demoTag" style="display:none;">教師示範模式</span>
+        <div style="font-size:0.86rem; margin-top:4px; color:#E2E8F0;">自由點擊畫布蓋上大小相同的圓形印章，或試試 AI 對稱幾何圖案！</div>
+      </div>
+      <div class="art-palette">
+        <span style="font-weight:700; font-size:0.9rem;">選擇顏色：</span>
+        <div class="swatch active" style="background:#1D6FA5;" onclick="pickColor('#1D6FA5', this)" title="藍色"></div>
+        <div class="swatch" style="background:#2A9D8F;" onclick="pickColor('#2A9D8F', this)" title="藍綠色"></div>
+        <div class="swatch" style="background:#E9A825;" onclick="pickColor('#E9A825', this)" title="金色"></div>
+        <div class="swatch" style="background:#D64045;" onclick="pickColor('#D64045', this)" title="紅色"></div>
+        <button type="button" class="btn btn-outline" id="undoBtn" style="padding:6px 12px; font-size:0.85rem;" onclick="undoArt()" disabled>↩ 復原</button>
+        <button type="button" class="btn btn-outline" style="padding:6px 12px; font-size:0.85rem;" onclick="clearArt()">清空</button>
+      </div>
+      <div class="canvas-box">
+        <canvas id="artCanvas" width="460" height="310"></canvas>
+        <div class="btn-row" style="margin-top:10px;">
+          <button type="button" class="btn btn-primary" onclick="drawPreset('flower')">🌸 AI 圖案 1：六圓花瓣</button>
+          <button type="button" class="btn btn-teal" onclick="drawPreset('rings')">✨ AI 圖案 2：五環交疊</button>
+          <button type="button" class="btn btn-gold" onclick="drawPreset('challenge')">🔺 AI 提示：等腰三角形挑戰</button>
+        </div>
+      </div>
+      <div class="note-wrap">
+        <textarea class="note-box" id="noteBox" rows="2" placeholder="📝 破案筆記（可先在這裡打草稿，再抄到《延伸工作紙》丁部）：今日我學到圓形的……"></textarea>
+        <div class="note-status" id="noteStatus"></div>
+      </div>
+    </section>
+  </main>
 
-        <!-- 底部操作提示與下一關按鈕 -->
-        <section id="bottom-controls" class="flex flex-wrap items-center justify-between gap-3 bg-slate-800/60 border border-slate-700/60 rounded-2xl px-4 py-3">
-            <div id="hint-pill" class="flex items-center gap-2 text-sm text-sky-200">
-                <span class="text-lg">💡</span>
-                <span id="hint-text">提示：直接用手指或滑鼠點擊圖中的線條！</span>
-            </div>
-            <button id="next-btn" onclick="nextLevel()" class="hidden px-6 py-3 rounded-xl bg-gradient-to-r from-emerald-400 to-teal-500 hover:from-emerald-300 hover:to-teal-400 text-slate-950 font-black text-base sm:text-lg shadow-lg shadow-emerald-500/30 transition-transform active:scale-95 flex items-center gap-2 ml-auto">
-                <span>進入下一關</span>
-                <span>➔</span>
-            </button>
-        </section>
+  <footer>
+    <span>小五數學互動教具 ｜ 配合香港小學數學課程指引（圓心・半徑・直徑・圓周）｜ 單檔離線版</span>
+    <button type="button" class="teacher-toggle" id="teacherToggle" onclick="toggleTeacherMode()">教師示範：解鎖第 5 關</button>
+  </footer>
+</div>
 
-    </main>
+<script>
+  const completedStages = new Set();
+  let teacherUnlocked = false;
+  let currentStage = 1;
 
-    <script>
-        // ==================== 音效引擎 (Web Audio API 合成，無需外部檔案) ====================
-        const AudioSys = {
-            ctx: null,
-            init() {
-                if (!this.ctx) {
-                    this.ctx = new (window.AudioContext || window.webkitAudioContext)();
-                }
-            },
-            playTone(freq, type, duration, vol = 0.15) {
-                try {
-                    this.init();
-                    const osc = this.ctx.createOscillator();
-                    const gain = this.ctx.createGain();
-                    osc.type = type;
-                    osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
-                    gain.gain.setValueAtTime(vol, this.ctx.currentTime);
-                    gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
-                    osc.connect(gain);
-                    gain.connect(this.ctx.destination);
-                    osc.start();
-                    osc.stop(this.ctx.currentTime + duration);
-                } catch (e) {}
-            },
-            playCorrect() {
-                this.playTone(523.25, 'sine', 0.15); // C5
-                setTimeout(() => this.playTone(659.25, 'sine', 0.15), 100); // E5
-                setTimeout(() => this.playTone(783.99, 'sine', 0.3), 200); // G5
-            },
-            playWrong() {
-                this.playTone(220, 'sawtooth', 0.2, 0.1);
-                setTimeout(() => this.playTone(185, 'sawtooth', 0.25, 0.1), 120);
-            },
-            playPop() {
-                this.playTone(600, 'sine', 0.08, 0.08);
-            }
-        };
+  function isStage5Unlocked() {
+    return teacherUnlocked || [1, 2, 3, 4].every(k => completedStages.has(k));
+  }
 
-        // ==================== 全局遊戲狀態 ====================
-        let currentLevel = 1;
-        let maxUnlockedLevel = 1;
+  function getMissingStages() {
+    return [1, 2, 3, 4].filter(k => !completedStages.has(k));
+  }
 
-        // 關卡1狀態：需連續找出3個目標（弦 -> 直徑 -> 半徑）
-        const l1Tasks = [
-            { target: 'chord', name: '弦', desc: '請在圖上直接點擊代表「弦」的線段！（提示：端點在圓周上的直線，且不一定要經過圓心）' },
-            { target: 'diameter', name: '直徑', desc: '好眼力！現在請點擊穿過圓心的「直徑」！' },
-            { target: 'radius', name: '半徑', desc: '太棒了！最後請點擊連接圓心與圓周的「半徑」！' }
-        ];
-        let l1Step = 0;
-
-        // 關卡2狀態：互動拖拉弦
-        let l2Completed = false;
-
-        // 關卡3狀態：寶箱數值推理（2題）
-        const l3Questions = [
-            {
-                givenType: 'radius',
-                givenVal: 6,
-                askType: 'diameter',
-                prompt: '寶箱鎖顯示：這條閃爍的「半徑」長 6 cm。請問整條「直徑」有多長？',
-                options: [
-                    { val: 3, label: '3 cm', sub: '6 的一半' },
-                    { val: 12, label: '12 cm', sub: '半徑的 2 倍' },
-                    { val: 6, label: '6 cm', sub: '和半徑一樣' }
-                ],
-                correct: 12
-            },
-            {
-                givenType: 'diameter',
-                givenVal: 14,
-                askType: 'radius',
-                prompt: '第二道鎖顯示：這條穿過圓心的「直徑」長 14 cm。請問「半徑」有多長？',
-                options: [
-                    { val: 7, label: '7 cm', sub: '直徑的一半' },
-                    { val: 28, label: '28 cm', sub: '14 的 2 倍' },
-                    { val: 10, label: '10 cm', sub: '14 減 4' }
-                ],
-                correct: 7
-            }
-        ];
-        let l3Step = 0;
-
-        // 關卡4狀態：抓錯處（2題）
-        const l4Cases = [
-            {
-                title: '案件 A：小明的報告說這條粉紅線是「直徑」',
-                prompt: '這張圖裡有哪裡畫錯了？請直接點擊圖上「不合理的地方」！',
-                type: 'fake-diameter',
-                wrongFeedback: '再仔細看看粉紅線和中間的「圓心」喔！',
-                rightFeedback: '破案成功！這條粉紅線「沒有穿過圓心」，所以它只是一條普通的「弦」，不是直徑！'
-            },
-            {
-                title: '案件 B：小華畫了兩條線，說它們都是「弦」',
-                prompt: '圖中有兩條線（綠線和橙線），其中一條「不是弦」！請點擊畫錯的那一條！',
-                type: 'fake-chord',
-                wrongFeedback: '綠線的兩個端點都穩穩地碰在圓周上，它是標準的弦喔！試試看另一條？',
-                rightFeedback: '神眼偵探！橙線的右端點「沒有碰到圓周」，懸在圓形裡面，所以它不是弦！'
-            }
-        ];
-        let l4Step = 0;
-
-        // ==================== UI 更新輔助函數 ====================
-        function setAIMessage(text, mood = 'normal') {
-            const box = document.getElementById('ai-assistant-box');
-            const msgEl = document.getElementById('ai-message');
-            msgEl.innerHTML = text;
-            
-            box.classList.remove('border-sky-400/40', 'border-emerald-400', 'border-rose-400', 'animate-shake');
-            void box.offsetWidth; // 觸發重繪
-
-            if (mood === 'success') {
-                box.classList.add('border-emerald-400');
-            } else if (mood === 'error') {
-                box.classList.add('border-rose-400', 'animate-shake');
-            } else {
-                box.classList.add('border-sky-400/40');
-            }
+  function updateProgressDots() {
+    const unlocked5 = isStage5Unlocked();
+    document.querySelectorAll('.step-dot').forEach(d => {
+      const sn = parseInt(d.dataset.stage, 10);
+      d.classList.remove('active', 'done', 'locked');
+      if (sn === 5 && !unlocked5) {
+        d.classList.add('locked');
+        d.textContent = '🔒';
+        d.title = '完成第 1 至 4 關後解鎖';
+      } else {
+        d.textContent = sn === 5 && completedStages.has(5) ? '5' : String(sn);
+        d.title = '第 ' + sn + ' 關';
+        if (sn === currentStage) {
+          d.classList.add('active');
+        } else if (completedStages.has(sn)) {
+          d.classList.add('done');
         }
-
-        function updateProgressUI() {
-            for (let i = 1; i <= 5; i++) {
-                const btn = document.getElementById(`ind-${i}`);
-                const line = document.getElementById(`line-${i}`);
-                btn.className = 'w-9 h-9 sm:w-10 sm:h-10 rounded-xl font-num font-bold text-sm sm:text-base flex items-center justify-center border-2 transition-all ';
-                
-                if (i === currentLevel) {
-                    btn.className += 'bg-amber-400 text-slate-900 border-amber-200 scale-110 shadow-lg shadow-amber-400/40';
-                } else if (i < maxUnlockedLevel) {
-                    btn.className += 'bg-emerald-500 text-slate-950 border-emerald-300 cursor-pointer';
-                } else if (i === maxUnlockedLevel) {
-                    btn.className += 'bg-sky-500 text-white border-sky-300 cursor-pointer';
-                } else {
-                    btn.className += 'bg-slate-800 text-slate-500 border-slate-700 cursor-not-allowed';
-                }
-
-                if (line) {
-                    line.className = `w-3 sm:w-5 h-1 rounded transition-colors ${i < maxUnlockedLevel ? 'bg-emerald-400' : 'bg-slate-700'}`;
-                }
-            }
-        }
-
-        function jumpToLevel(lvl) {
-            if (lvl <= maxUnlockedLevel) {
-                AudioSys.playPop();
-                loadLevel(lvl);
-            }
-        }
-
-        function showNextButton(label = '進入下一關') {
-            const btn = document.getElementById('next-btn');
-            btn.querySelector('span').textContent = label;
-            btn.classList.remove('hidden');
-        }
-
-        function hideNextButton() {
-            document.getElementById('next-btn').classList.add('hidden');
-        }
-
-        function nextLevel() {
-            AudioSys.playPop();
-            if (currentLevel < 5) {
-                loadLevel(currentLevel + 1);
-            }
-        }
-
-        function completeCurrentLevel() {
-            if (currentLevel >= maxUnlockedLevel && currentLevel < 5) {
-                maxUnlockedLevel = currentLevel + 1;
-            }
-            updateProgressUI();
-            if (currentLevel < 5) {
-                showNextButton(currentLevel === 4 ? '解鎖 AI 藝術工坊 🎨' : '進入下一關');
-            }
-        }
-
-        // ==================== 關卡載入控制器 ====================
-        function loadLevel(lvl) {
-            currentLevel = lvl;
-            updateProgressUI();
-            hideNextButton();
-
-            if (lvl === 1) renderLevel1();
-            else if (lvl === 2) renderLevel2();
-            else if (lvl === 3) renderLevel3();
-            else if (lvl === 4) renderLevel4();
-            else if (lvl === 5) renderLevel5();
-        }
-
-        // ==================== 第 1 關：神眼辨識（看圖點選） ====================
-        function renderLevel1() {
-            l1Step = 0;
-            document.getElementById('stage-badge').textContent = '第 1 關：神眼辨識';
-            document.getElementById('sub-progress').textContent = '任務 1 / 3';
-            document.getElementById('hint-text').textContent = '提示：直接點擊畫布上的彩色線條！';
-            setAIMessage(l1Tasks[0].desc);
-
-            const stage = document.getElementById('game-stage');
-            // 圓心在 (200, 175), 半徑 R = 135
-            stage.innerHTML = `
-                <div class="w-full max-w-md flex flex-col items-center">
-                    <svg id="l1-svg" viewBox="0 0 400 350" class="w-full h-auto max-h-[340px] overflow-visible">
-                        <!-- 外圓周 -->
-                        <circle cx="200" cy="175" r="135" fill="rgba(15, 23, 42, 0.6)" stroke="#38bdf8" stroke-width="5" />
-                        
-                        <!-- 1. 直徑 (藍色，穿過圓心 200,175) -->
-                        <g onclick="handleL1Click('diameter')" class="interactive-line" id="g-diameter">
-                            <line x1="78" y1="118" x2="322" y2="232" stroke="transparent" stroke-width="24" />
-                            <line id="line-diameter" x1="78" y1="118" x2="322" y2="232" stroke="#38bdf8" stroke-width="6" stroke-linecap="round" />
-                            <circle cx="78" cy="118" r="5" fill="#38bdf8"/>
-                            <circle cx="322" cy="232" r="5" fill="#38bdf8"/>
-                        </g>
-
-                        <!-- 2. 半徑 (薄荷綠，從圓心 200,175 到右上圓周) -->
-                        <g onclick="handleL1Click('radius')" class="interactive-line" id="g-radius">
-                            <line x1="200" y1="175" x2="295" y2="80" stroke="transparent" stroke-width="24" />
-                            <line id="line-radius" x1="200" y1="175" x2="295" y2="80" stroke="#34d399" stroke-width="6" stroke-linecap="round" />
-                            <circle cx="295" cy="80" r="5" fill="#34d399"/>
-                        </g>
-
-                        <!-- 3. 弦 (亮黃色，上方兩點之間，不經圓心) -->
-                        <g onclick="handleL1Click('chord')" class="interactive-line" id="g-chord">
-                            <line x1="115" y1="70" x2="245" y2="48" stroke="transparent" stroke-width="24" />
-                            <line id="line-chord" x1="115" y1="70" x2="245" y2="48" stroke="#facc15" stroke-width="6" stroke-linecap="round" />
-                            <circle cx="115" cy="70" r="5" fill="#facc15"/>
-                            <circle cx="245" cy="48" r="5" fill="#facc15"/>
-                        </g>
-
-                        <!-- 4. 非例子A：端點沒碰到圓周 (粉紅色) -->
-                        <g onclick="handleL1Click('non-touch')" class="interactive-line" id="g-non-touch">
-                            <line x1="110" y1="220" x2="230" y2="255" stroke="transparent" stroke-width="24" />
-                            <line x1="110" y1="220" x2="230" y2="255" stroke="#f472b6" stroke-width="6" stroke-linecap="round" />
-                            <circle id="err-dot-1" cx="110" cy="220" r="5" fill="#f472b6"/>
-                            <circle id="err-dot-2" cx="230" cy="255" r="5" fill="#f472b6"/>
-                        </g>
-
-                        <!-- 5. 非例子B：彎曲的線 (紫色弧線) -->
-                        <g onclick="handleL1Click('curved')" class="interactive-line" id="g-curved">
-                            <path d="M 145 295 Q 200 245 275 285" fill="none" stroke="transparent" stroke-width="24" />
-                            <path d="M 145 295 Q 200 245 275 285" fill="none" stroke="#c084fc" stroke-width="6" stroke-linecap="round" />
-                        </g>
-
-                        <!-- 圓心標記 (置於頂層) -->
-                        <circle cx="200" cy="175" r="7" fill="#ffffff" stroke="#0f172a" stroke-width="2"/>
-                        <text x="200" y="200" text-anchor="middle" fill="#cbd5e1" font-size="14" font-weight="bold">圓心</text>
-
-                        <!-- 動態標籤群組 -->
-                        <g id="l1-labels"></g>
-                    </svg>
-                </div>
-            `;
-        }
-
-        function handleL1Click(clickedType) {
-            if (l1Step >= l1Tasks.length) return;
-            const currentTask = l1Tasks[l1Step];
-            const labelsGroup = document.getElementById('l1-labels');
-
-            if (clickedType === currentTask.target) {
-                AudioSys.playCorrect();
-                // 顯示正確發光與標籤
-                if (clickedType === 'chord') {
-                    document.getElementById('line-chord').classList.add('glow-yellow');
-                    labelsGroup.innerHTML += `<rect x="145" y="22" width="60" height="26" rx="8" fill="#facc15"/><text x="175" y="40" text-anchor="middle" fill="#0f172a" font-weight="900" font-size="14">弦 ✓</text>`;
-                } else if (clickedType === 'diameter') {
-                    document.getElementById('line-diameter').classList.add('glow-mint');
-                    labelsGroup.innerHTML += `<rect x="245" y="165" width="70" height="26" rx="8" fill="#38bdf8"/><text x="280" y="183" text-anchor="middle" fill="#0f172a" font-weight="900" font-size="14">直徑 ✓</text>`;
-                } else if (clickedType === 'radius') {
-                    document.getElementById('line-radius').classList.add('glow-mint');
-                    labelsGroup.innerHTML += `<rect x="235" y="105" width="70" height="26" rx="8" fill="#34d399"/><text x="270" y="123" text-anchor="middle" fill="#0f172a" font-weight="900" font-size="14">半徑 ✓</text>`;
-                }
-
-                l1Step++;
-                if (l1Step < l1Tasks.length) {
-                    document.getElementById('sub-progress').textContent = `任務 ${l1Step + 1} / 3`;
-                    setAIMessage(l1Tasks[l1Step].desc, 'success');
-                } else {
-                    document.getElementById('sub-progress').textContent = '全部完成！';
-                    setAIMessage('太厲害了！你已經精準分辨出「弦、直徑、半徑」了！準備好進入第2關實驗嗎？', 'success');
-                    completeCurrentLevel();
-                }
-            } else {
-                AudioSys.playWrong();
-                // 針對不同點錯原因給予視覺提示
-                if (clickedType === 'non-touch') {
-                    const d1 = document.getElementById('err-dot-1');
-                    const d2 = document.getElementById('err-dot-2');
-                    d1.setAttribute('r', '10'); d1.setAttribute('fill', '#fb7185');
-                    d2.setAttribute('r', '10'); d2.setAttribute('fill', '#fb7185');
-                    setTimeout(() => { d1.setAttribute('r', '5'); d2.setAttribute('r', '5'); }, 800);
-                    setAIMessage('⚠️ 哎呀！這條粉紅線的兩端<span class="text-rose-300 underline">沒有碰到圓周</span>，它連「弦」都不是喔！再試一次！', 'error');
-                } else if (clickedType === 'curved') {
-                    setAIMessage('⚠️ 紫色這條是<span class="text-purple-300 underline">彎曲的線</span>！圓形的弦、直徑和半徑都必須是「直線」喔！', 'error');
-                } else if (clickedType === 'radius' && currentTask.target === 'chord') {
-                    setAIMessage('⚠️ 綠色線從「圓心」出發，這是「半徑」喔！我們現在要找兩端都在圓周上的「弦」！', 'error');
-                } else if (clickedType === 'diameter' && currentTask.target === 'chord') {
-                    setAIMessage('⚠️ 藍色線雖然也是弦，但它穿過了圓心，我們叫它「直徑」。先點點看上面黃色那條不經圓心的弦吧！', 'error');
-                } else if (clickedType === 'chord' && currentTask.target === 'diameter') {
-                    setAIMessage('⚠️ 黃色這條沒有穿過「圓心」喔！請找一條穿過中間白色圓心的直線！', 'error');
-                } else {
-                    setAIMessage(`⚠️ 這不是「${currentTask.name}」喔！再觀察一下它和圓心、圓周的關係！`, 'error');
-                }
-            }
-        }
-
-        // ==================== 第 2 關：尋找最長的弦（互動拖拉實驗） ====================
-        function renderLevel2() {
-            l2Completed = false;
-            document.getElementById('stage-badge').textContent = '第 2 關：尋找最長的弦';
-            document.getElementById('sub-progress').textContent = '拖拉幾何實驗';
-            document.getElementById('hint-text').textContent = '提示：按住黃色控制把手上下拖動，觀察尺規長度變化！';
-            setAIMessage('請上下拖動圓形內的水平「弦」，找出圓形內<span class="text-amber-300 underline">最長的弦</span>並停在正確位置！');
-
-            const stage = document.getElementById('game-stage');
-            // 圓心 (200, 175), 半徑 R = 130 (代表 5 cm，直徑 = 10.0 cm)
-            stage.innerHTML = `
-                <div class="w-full max-w-lg flex flex-col items-center gap-3">
-                    <!-- 即時長度數位儀表板 -->
-                    <div class="flex items-center gap-4 bg-slate-950/90 border border-sky-500/40 px-5 py-2.5 rounded-2xl shadow-inner">
-                        <span class="text-slate-300 text-sm sm:text-base font-bold">目前弦的長度：</span>
-                        <span id="l2-length-display" class="font-num text-2xl sm:text-3xl font-black text-sky-400">6.0 cm</span>
-                        <span id="l2-status-tag" class="px-2.5 py-0.5 rounded-lg text-xs font-bold bg-slate-800 text-slate-400">繼續移動試試</span>
-                    </div>
-
-                    <svg id="l2-svg" viewBox="0 0 400 350" class="w-full h-auto max-h-[320px] touch-none select-none overflow-visible">
-                        <!-- 參考輔助平行虛線 -->
-                        <line x1="96" y1="97" x2="304" y2="97" stroke="#334155" stroke-width="2" stroke-dasharray="6 6" />
-                        <line x1="70" y1="175" x2="330" y2="175" stroke="#334155" stroke-width="2" stroke-dasharray="6 6" />
-                        <line x1="96" y1="253" x2="304" y2="253" stroke="#334155" stroke-width="2" stroke-dasharray="6 6" />
-
-                        <!-- 主圓周 -->
-                        <circle cx="200" cy="175" r="130" fill="rgba(15, 23, 42, 0.5)" stroke="#38bdf8" stroke-width="5" />
-
-                        <!-- 圓心 -->
-                        <circle id="l2-center-ring" cx="200" cy="175" r="14" fill="none" stroke="#fbbf24" stroke-width="2" opacity="0" />
-                        <circle cx="200" cy="175" r="6" fill="#ffffff" />
-                        <text x="200" y="198" text-anchor="middle" fill="#94a3b8" font-size="13" font-weight="bold">圓心</text>
-
-                        <!-- 可拖動的弦 (初始 y = 71, 距離圓心 dy = -104, 半弦長 = sqrt(130^2 - 104^2) = 78 -> 長度 6.0cm) -->
-                        <g id="l2-draggable-chord" style="cursor: ns-resize;">
-                            <!-- 透明加粗觸控區 -->
-                            <line id="l2-hit-line" x1="122" y1="71" x2="278" y2="71" stroke="transparent" stroke-width="36" />
-                            <!-- 實際顯示線段 -->
-                            <line id="l2-vis-line" x1="122" y1="71" x2="278" y2="71" stroke="#38bdf8" stroke-width="7" stroke-linecap="round" />
-                            <!-- 兩端點 -->
-                            <circle id="l2-dot-left" cx="122" cy="71" r="6" fill="#38bdf8" />
-                            <circle id="l2-dot-right" cx="278" cy="71" r="6" fill="#38bdf8" />
-                            <!-- 中央拖拉把手圖示 -->
-                            <g id="l2-handle" transform="translate(200, 71)">
-                                <rect x="-24" y="-14" width="48" height="28" rx="14" fill="#fbbf24" stroke="#0f172a" stroke-width="2.5" />
-                                <text x="0" y="5" text-anchor="middle" fill="#0f172a" font-size="14" font-weight="900">⇅</text>
-                            </g>
-                        </g>
-                    </svg>
-                </div>
-            `;
-
-            initL2Drag();
-        }
-
-        function initL2Drag() {
-            const svg = document.getElementById('l2-svg');
-            const chordGroup = document.getElementById('l2-draggable-chord');
-            let isDragging = false;
-            const cy = 175;
-            const R = 130;
-
-            function updateChordPosition(clientY) {
-                const rect = svg.getBoundingClientRect();
-                const scaleY = 350 / rect.height;
-                let svgY = (clientY - rect.top) * scaleY;
-
-                // 限制在圓內 (-122 到 +122 之間)
-                const minY = cy - 120;
-                const maxY = cy + 120;
-                svgY = Math.max(minY, Math.min(maxY, svgY));
-
-                // 磁吸效果：接近圓心 175 時自動吸附
-                const distToCenter = Math.abs(svgY - cy);
-                let isDiameter = false;
-                if (distToCenter < 7) {
-                    svgY = cy;
-                    isDiameter = true;
-                }
-
-                const dy = svgY - cy;
-                const halfWidth = Math.sqrt(R * R - dy * dy);
-                const x1 = 200 - halfWidth;
-                const x2 = 200 + halfWidth;
-
-                // 計算模擬厘米 (直徑 260px = 10.0 cm)
-                const cmLength = ((halfWidth * 2) / (R * 2) * 10).toFixed(1);
-
-                // 更新 SVG 元素
-                ['l2-hit-line', 'l2-vis-line'].forEach(id => {
-                    const el = document.getElementById(id);
-                    el.setAttribute('x1', x1);
-                    el.setAttribute('x2', x2);
-                    el.setAttribute('y1', svgY);
-                    el.setAttribute('y2', svgY);
-                });
-                document.getElementById('l2-dot-left').setAttribute('cx', x1);
-                document.getElementById('l2-dot-left').setAttribute('cy', svgY);
-                document.getElementById('l2-dot-right').setAttribute('cx', x2);
-                document.getElementById('l2-dot-right').setAttribute('cy', svgY);
-                document.getElementById('l2-handle').setAttribute('transform', `translate(200, ${svgY})`);
-
-                const lenDisplay = document.getElementById('l2-length-display');
-                const statusTag = document.getElementById('l2-status-tag');
-                const visLine = document.getElementById('l2-vis-line');
-
-                lenDisplay.textContent = `${cmLength} cm`;
-
-                if (isDiameter) {
-                    visLine.setAttribute('stroke', '#facc15');
-                    visLine.classList.add('glow-yellow');
-                    lenDisplay.className = 'font-num text-2xl sm:text-3xl font-black text-amber-400';
-                    statusTag.className = 'px-2.5 py-0.5 rounded-lg text-xs font-black bg-amber-400 text-slate-950';
-                    statusTag.textContent = '★ 最長的弦 = 直徑！';
-                    document.getElementById('l2-center-ring').setAttribute('opacity', '1');
-                    document.getElementById('l2-center-ring').classList.add('animate-ring');
-
-                    if (!l2Completed) {
-                        l2Completed = true;
-                        AudioSys.playCorrect();
-                        setAIMessage('破案發現！當弦穿過「圓心」時變成<span class="text-amber-300 font-black">直徑 (10.0 cm)</span>！愈接近直徑的弦愈長，所以<span class="text-emerald-300 underline">直徑是圓形內最長的弦</span>！', 'success');
-                        completeCurrentLevel();
-                    }
-                } else {
-                    visLine.setAttribute('stroke', '#38bdf8');
-                    visLine.classList.remove('glow-yellow');
-                    lenDisplay.className = 'font-num text-2xl sm:text-3xl font-black text-sky-400';
-                    statusTag.className = 'px-2.5 py-0.5 rounded-lg text-xs font-bold bg-slate-800 text-sky-300';
-                    statusTag.textContent = distToCenter < 45 ? '很接近了！再往圓心一點' : '距離圓心較遠，弦較短';
-                    document.getElementById('l2-center-ring').setAttribute('opacity', '0');
-                    document.getElementById('l2-center-ring').classList.remove('animate-ring');
-                }
-            }
-
-            chordGroup.addEventListener('mousedown', (e) => { isDragging = true; e.preventDefault(); });
-            window.addEventListener('mousemove', (e) => { if (isDragging && currentLevel === 2) updateChordPosition(e.clientY); });
-            window.addEventListener('mouseup', () => { isDragging = false; });
-
-            chordGroup.addEventListener('touchstart', (e) => { isDragging = true; e.preventDefault(); }, { passive: false });
-            window.addEventListener('touchmove', (e) => {
-                if (isDragging && currentLevel === 2 && e.touches.length > 0) {
-                    updateChordPosition(e.touches[0].clientY);
-                }
-            }, { passive: false });
-            window.addEventListener('touchend', () => { isDragging = false; });
-        }
-
-        // ==================== 第 3 關：半徑與直徑配對鎖（視覺化數值推理） ====================
-        function renderLevel3() {
-            l3Step = 0;
-            renderL3Question();
-        }
-
-        function renderL3Question() {
-            const q = l3Questions[l3Step];
-            document.getElementById('stage-badge').textContent = '第 3 關：半徑與直徑配對鎖';
-            document.getElementById('sub-progress').textContent = `密碼鎖 ${l3Step + 1} / 2`;
-            document.getElementById('hint-text').textContent = '提示：觀察圖中線段與圓心的關係，點選正確的密碼鎖按鈕！';
-            setAIMessage(q.prompt);
-
-            const stage = document.getElementById('game-stage');
-            const isGivenRadius = q.givenType === 'radius';
-
-            stage.innerHTML = `
-                <div class="w-full max-w-2xl flex flex-col md:flex-row items-center justify-around gap-6">
-                    <!-- 左側：寶箱圓形密碼鎖 SVG -->
-                    <div class="relative flex flex-col items-center">
-                        <svg id="l3-lock-svg" viewBox="0 0 280 280" class="w-60 h-60 sm:w-64 sm:h-64 overflow-visible">
-                            <!-- 鎖扣頂部 -->
-                            <path id="l3-shackle" d="M 95 75 L 95 45 A 45 45 0 0 1 185 45 L 185 75" fill="none" stroke="#94a3b8" stroke-width="14" stroke-linecap="round" class="transition-transform duration-500" />
-                            <!-- 圓形鎖身 -->
-                            <circle cx="140" cy="155" r="105" fill="#1e293b" stroke="#fbbf24" stroke-width="8" />
-                            <circle cx="140" cy="155" r="88" fill="#0f172a" stroke="#38bdf8" stroke-width="3" stroke-dasharray="8 6" />
-
-                            ${isGivenRadius ? `
-                                <!-- 題目1：已知半徑 = 6cm，求直徑 -->
-                                <!-- 完整直徑虛線（待解鎖） -->
-                                <line x1="52" y1="155" x2="228" y2="155" stroke="#64748b" stroke-width="5" stroke-dasharray="6 6" />
-                                <!-- 已知半徑高亮實線 -->
-                                <line x1="140" y1="155" x2="228" y2="155" stroke="#34d399" stroke-width="7" stroke-linecap="round" class="glow-mint" />
-                                <rect x="152" y="122" width="66" height="24" rx="6" fill="#34d399" />
-                                <text x="185" y="139" text-anchor="middle" fill="#0f172a" font-weight="900" font-size="13">半徑 ${q.givenVal}cm</text>
-                                <text x="140" y="195" text-anchor="middle" fill="#fbbf24" font-weight="900" font-size="15">整條直徑 = ? cm</text>
-                            ` : `
-                                <!-- 題目2：已知直徑 = 14cm，求半徑 -->
-                                <!-- 已知直徑高亮實線 -->
-                                <line x1="52" y1="155" x2="228" y2="155" stroke="#38bdf8" stroke-width="7" stroke-linecap="round" />
-                                <rect x="92" y="120" width="96" height="24" rx="6" fill="#38bdf8" />
-                                <text x="140" y="137" text-anchor="middle" fill="#0f172a" font-weight="900" font-size="13">整條直徑 ${q.givenVal}cm</text>
-                                <!-- 半徑高亮提示線 -->
-                                <line x1="140" y1="155" x2="228" y2="155" stroke="#fbbf24" stroke-width="7" stroke-linecap="round" class="glow-yellow" />
-                                <text x="185" y="185" text-anchor="middle" fill="#fbbf24" font-weight="900" font-size="14">半徑 = ? cm</text>
-                            `}
-
-                            <!-- 圓心 -->
-                            <circle cx="140" cy="155" r="7" fill="#ffffff" stroke="#0f172a" stroke-width="2" />
-                        </svg>
-                    </div>
-
-                    <!-- 右側：3個視覺化選項按鈕 -->
-                    <div class="flex flex-col gap-3 w-full max-w-xs">
-                        <div class="text-sm font-bold text-sky-300 text-center md:text-left mb-1">點擊正確數值解開密碼鎖：</div>
-                        ${q.options.map(opt => `
-                            <button onclick="handleL3Answer(${opt.val}, this)" class="group w-full p-4 rounded-2xl bg-slate-800 hover:bg-slate-700 border-2 border-slate-600 hover:border-amber-400 transition-all flex items-center justify-between shadow-md active:scale-95">
-                                <div class="flex items-center gap-3">
-                                    <span class="w-10 h-10 rounded-xl bg-slate-900 text-amber-400 font-num font-black text-lg flex items-center justify-center border border-slate-700 group-hover:border-amber-400">🔑</span>
-                                    <span class="font-num text-2xl font-black text-white">${opt.label}</span>
-                                </div>
-                                <span class="text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-900/80 text-slate-300">${opt.sub}</span>
-                            </button>
-                        `).join('')}
-                    </div>
-                </div>
-            `;
-        }
-
-        function handleL3Answer(selectedVal, btnEl) {
-            const q = l3Questions[l3Step];
-            if (selectedVal === q.correct) {
-                AudioSys.playCorrect();
-                btnEl.classList.remove('border-slate-600', 'bg-slate-800');
-                btnEl.classList.add('border-emerald-400', 'bg-emerald-950/60');
-                
-                // 鎖扣向上彈開動畫
-                const shackle = document.getElementById('l3-shackle');
-                if (shackle) {
-                    shackle.style.transform = 'translateY(-18px)';
-                    shackle.setAttribute('stroke', '#34d399');
-                }
-
-                setTimeout(() => {
-                    l3Step++;
-                    if (l3Step < l3Questions.length) {
-                        setAIMessage('喀嚓！第一道鎖打開了！Remember：<span class="text-emerald-300">直徑是半徑的 2 倍</span>，接著挑戰第二道鎖！', 'success');
-                        renderL3Question();
-                    } else {
-                        document.getElementById('sub-progress').textContent = '密碼鎖全部開啟！';
-                        setAIMessage('太神啦！你完全掌握了「<span class="text-amber-300">半徑是直徑的一半，直徑是半徑的兩倍</span>」！準備好迎接第4關偵探陷阱題了嗎？', 'success');
-                        completeCurrentLevel();
-                    }
-                }, 950);
-            } else {
-                AudioSys.playWrong();
-                btnEl.classList.add('border-rose-500', 'animate-shake');
-                setTimeout(() => btnEl.classList.remove('border-rose-500', 'animate-shake'), 600);
-                
-                if (q.givenType === 'radius') {
-                    setAIMessage('⚠️ 密碼錯誤！看看圖中：半徑只佔圓的一半，整條直徑是由「兩條半徑」接起來的喔！6 + 6 是多少？', 'error');
-                } else {
-                    setAIMessage('⚠️ 密碼錯誤！整條直徑長 14 cm，半徑只有圓心到圓周的一半喔！14 的一半是多少？', 'error');
-                }
-            }
-        }
-
-        // ==================== 第 4 關：幾何大偵探陷阱題（看圖抓錯處） ====================
-        function renderLevel4() {
-            l4Step = 0;
-            renderL4Case();
-        }
-
-        function renderL4Case() {
-            const c = l4Cases[l4Step];
-            document.getElementById('stage-badge').textContent = '第 4 關：偵探抓錯處';
-            document.getElementById('sub-progress').textContent = `案件 ${l4Step + 1} / 2`;
-            document.getElementById('hint-text').textContent = '提示：直接點擊圖形上畫錯或有問題的位置！';
-            setAIMessage(`【${c.title}】<br>${c.prompt}`);
-
-            const stage = document.getElementById('game-stage');
-
-            if (c.type === 'fake-diameter') {
-                // 案件 A：一條差一點才過圓心的弦被標為直徑
-                stage.innerHTML = `
-                    <div class="w-full max-w-md flex flex-col items-center">
-                        <div class="bg-amber-400/10 border border-amber-400/40 text-amber-200 px-4 py-1.5 rounded-full text-sm font-bold mb-2">
-                            嫌疑圖卡 A：宣稱粉紅線是「直徑」
-                        </div>
-                        <svg viewBox="0 0 400 330" class="w-full h-auto max-h-[310px] overflow-visible">
-                            <circle cx="200" cy="165" r="130" fill="rgba(15, 23, 42, 0.6)" stroke="#38bdf8" stroke-width="5" />
-                            
-                            <!-- 錯處點擊區域：沒有經過圓心的粉紅線與圓心之間的空隙 -->
-                            <g onclick="handleL4Click(true)" class="interactive-line">
-                                <line x1="85" y1="105" x2="315" y2="105" stroke="transparent" stroke-width="32" />
-                                <line id="l4-target-line" x1="85" y1="105" x2="315" y2="105" stroke="#f472b6" stroke-width="7" stroke-linecap="round" />
-                                <rect x="135" y="65" width="130" height="28" rx="8" fill="#f472b6" />
-                                <text x="200" y="84" text-anchor="middle" fill="#0f172a" font-weight="900" font-size="14">這是「直徑」？</text>
-                            </g>
-
-                            <!-- 圓心 (點擊圓心也算抓到關鍵) -->
-                            <g onclick="handleL4Click(true)" class="cursor-pointer">
-                                <circle cx="200" cy="165" r="24" fill="transparent" />
-                                <circle cx="200" cy="165" r="8" fill="#ffffff" stroke="#fbbf24" stroke-width="3" />
-                                <text x="200" y="192" text-anchor="middle" fill="#fbbf24" font-weight="900" font-size="15">圓心在這裡！</text>
-                            </g>
-
-                            <!-- 干擾區域：點擊圓周 -->
-                            <circle cx="200" cy="165" r="130" fill="none" stroke="transparent" stroke-width="20" onclick="handleL4Click(false)" class="cursor-pointer" />
-
-                            <g id="l4-feedback-mark"></g>
-                        </svg>
-                    </div>
-                `;
-            } else {
-                // 案件 B：一條標準弦（綠）vs 一條端點未碰圓周的線（橙）
-                stage.innerHTML = `
-                    <div class="w-full max-w-md flex flex-col items-center">
-                        <div class="bg-amber-400/10 border border-amber-400/40 text-amber-200 px-4 py-1.5 rounded-full text-sm font-bold mb-2">
-                            嫌疑圖卡 B：哪一條「不是弦」？
-                        </div>
-                        <svg viewBox="0 0 400 330" class="w-full h-auto max-h-[310px] overflow-visible">
-                            <circle cx="200" cy="165" r="130" fill="rgba(15, 23, 42, 0.6)" stroke="#38bdf8" stroke-width="5" />
-                            <circle cx="200" cy="165" r="6" fill="#ffffff" />
-                            <text x="200" y="188" text-anchor="middle" fill="#94a3b8" font-size="13" font-weight="bold">圓心</text>
-
-                            <!-- 正確的弦（綠色，干擾選項） -->
-                            <g onclick="handleL4Click(false)" class="interactive-line">
-                                <line x1="95" y1="88" x2="305" y2="88" stroke="transparent" stroke-width="28" />
-                                <line x1="95" y1="88" x2="305" y2="88" stroke="#34d399" stroke-width="7" stroke-linecap="round" />
-                                <circle cx="95" cy="88" r="6" fill="#34d399" />
-                                <circle cx="305" cy="88" r="6" fill="#34d399" />
-                                <text x="200" y="72" text-anchor="middle" fill="#34d399" font-weight="bold" font-size="14">綠線</text>
-                            </g>
-
-                            <!-- 錯誤的弦（橙色，右端點懸空） -->
-                            <g onclick="handleL4Click(true)" class="interactive-line">
-                                <line x1="95" y1="242" x2="255" y2="242" stroke="transparent" stroke-width="32" />
-                                <line id="l4-target-line" x1="95" y1="242" x2="255" y2="242" stroke="#fb923c" stroke-width="7" stroke-linecap="round" />
-                                <circle cx="95" cy="242" r="6" fill="#fb923c" />
-                                <circle id="l4-bad-dot" cx="255" cy="242" r="7" fill="#fb923c" stroke="#ffffff" stroke-width="2" />
-                                <text x="175" y="272" text-anchor="middle" fill="#fb923c" font-weight="bold" font-size="14">橙線</text>
-                            </g>
-
-                            <g id="l4-feedback-mark"></g>
-                        </svg>
-                    </div>
-                `;
-            }
-        }
-
-        function handleL4Click(isCorrect) {
-            const c = l4Cases[l4Step];
-            const markGroup = document.getElementById('l4-feedback-mark');
-
-            if (isCorrect) {
-                AudioSys.playCorrect();
-                if (c.type === 'fake-diameter') {
-                    markGroup.innerHTML = `
-                        <line x1="200" y1="105" x2="200" y2="165" stroke="#facc15" stroke-width="3" stroke-dasharray="4 4" />
-                        <rect x="210" y="122" width="125" height="26" rx="6" fill="#facc15" />
-                        <text x="272" y="140" text-anchor="middle" fill="#0f172a" font-weight="900" font-size="12">沒經過圓心！✗</text>
-                    `;
-                } else {
-                    markGroup.innerHTML = `
-                        <circle cx="255" cy="242" r="18" fill="none" stroke="#facc15" stroke-width="3" class="animate-ring" />
-                        <rect x="235" y="200" width="125" height="26" rx="6" fill="#facc15" />
-                        <text x="297" y="218" text-anchor="middle" fill="#0f172a" font-weight="900" font-size="12">沒碰到圓周！✗</text>
-                    `;
-                }
-
-                setAIMessage(c.rightFeedback, 'success');
-
-                setTimeout(() => {
-                    l4Step++;
-                    if (l4Step < l4Cases.length) {
-                        renderL4Case();
-                    } else {
-                        document.getElementById('sub-progress').textContent = '全數破案！';
-                        setAIMessage('恭喜你通過所有偵探考驗！你已經獲得「<span class="text-amber-300 font-black">榮譽圓形大偵探</span>」徽章，快進入第5關藝術工坊創作吧！', 'success');
-                        completeCurrentLevel();
-                    }
-                }, 2200);
-            } else {
-                AudioSys.playWrong();
-                setAIMessage(`⚠️ ${c.wrongFeedback}`, 'error');
-            }
-        }
-
-        // ==================== 第 5 關：AI「圓」美藝術工坊（過關獎勵與創意創作） ====================
-        let selectedColor = '#38bdf8';
-        let selectedRadius = 36;
-        let artCircles = [];
-
-        function renderLevel5() {
-            document.getElementById('stage-badge').textContent = '第 5 關：AI「圓」美藝術工坊';
-            document.getElementById('sub-progress').textContent = '榮譽徽章已解鎖 🏆';
-            document.getElementById('hint-text').textContent = '提示：點擊畫布蓋上相同大小的圓形印章，或試試 AI 一鍵生成對稱幾何圖案！';
-            setAIMessage('🎉 恭喜成為<span class="text-amber-300 font-black">榮譽圓形大偵探</span>！用大小相同的圓形設計你專屬的「圓」美幾何藝術吧！', 'success');
-
-            const stage = document.getElementById('game-stage');
-            stage.innerHTML = `
-                <div class="w-full flex flex-col lg:flex-row items-center justify-between gap-4">
-                    
-                    <!-- 左側：控制工具欄與榮譽徽章 -->
-                    <div class="w-full lg:w-64 flex flex-col gap-3 bg-slate-950/70 border border-slate-700/80 p-3.5 rounded-2xl">
-                        <!-- 榮譽徽章展示 -->
-                        <div class="flex items-center gap-3 bg-gradient-to-r from-amber-500/20 to-yellow-500/10 border border-amber-400/50 p-2.5 rounded-xl">
-                            <div class="text-3xl">🏅</div>
-                            <div>
-                                <div class="text-xs text-amber-300 font-bold">破案認證</div>
-                                <div class="text-sm font-black text-white">榮譽圓形大偵探</div>
-                            </div>
-                        </div>
-
-                        <!-- 顏色選擇 -->
-                        <div>
-                            <div class="text-xs font-bold text-slate-300 mb-1.5">1. 選擇圓形顏色：</div>
-                            <div class="flex items-center justify-between gap-1.5">
-                                ${['#38bdf8', '#34d399', '#facc15', '#f472b6', '#c084fc', '#fb923c'].map(col => `
-                                    <button onclick="selectArtColor('${col}', this)" class="art-col-btn w-8 h-8 rounded-full border-2 ${col === selectedColor ? 'border-white scale-110' : 'border-transparent'} transition-transform" style="background-color: ${col};"></button>
-                                `).join('')}
-                            </div>
-                        </div>
-
-                        <!-- 大小選擇 -->
-                        <div>
-                            <div class="text-xs font-bold text-slate-300 mb-1.5">2. 選擇圓形半徑大小：</div>
-                            <div class="grid grid-cols-3 gap-1.5">
-                                <button onclick="selectArtSize(24, this)" class="art-size-btn py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 border border-slate-700">小圓</button>
-                                <button onclick="selectArtSize(38, this)" class="art-size-btn py-1.5 rounded-lg text-xs font-bold bg-sky-500 text-slate-950 border border-sky-300">中圓</button>
-                                <button onclick="selectArtSize(52, this)" class="art-size-btn py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 border border-slate-700">大圓</button>
-                            </div>
-                        </div>
-
-                        <!-- AI 一鍵生成對稱圖案按鈕 -->
-                        <button onclick="generateAIPattern()" class="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 hover:opacity-95 text-white font-black text-sm shadow-lg shadow-purple-500/30 flex items-center justify-center gap-1.5 active:scale-95 transition-transform">
-                            <span>✨</span>
-                            <span>AI 一鍵生成對稱圖案</span>
-                        </button>
-
-                        <!-- 清除與下載按鈕 -->
-                        <div class="grid grid-cols-2 gap-2 pt-1">
-                            <button onclick="clearArtCanvas()" class="py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs border border-slate-600">
-                                🗑️ 清空畫布
-                            </button>
-                            <button onclick="downloadArtCanvas()" class="py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs shadow">
-                                💾 保存作品
-                            </button>
-                        </div>
-                    </div>
-
-                    <!-- 右側：圓形萬花筒互動畫布 -->
-                    <div class="flex-1 w-full flex flex-col items-center">
-                        <div class="relative w-full max-w-[440px] aspect-square rounded-2xl overflow-hidden border-2 border-sky-400/50 bg-slate-950 shadow-inner">
-                            <canvas id="art-canvas" width="500" height="500" class="w-full h-full cursor-crosshair touch-none"></canvas>
-                        </div>
-                    </div>
-
-                </div>
-            `;
-
-            initArtCanvas();
-            // 預設生成一個精美的六瓣花對稱圖案作為示範
-            if (artCircles.length === 0) {
-                generateAIPattern(0);
-            } else {
-                redrawArtCanvas();
-            }
-        }
-
-        function selectArtColor(col, btn) {
-            AudioSys.playPop();
-            selectedColor = col;
-            document.querySelectorAll('.art-col-btn').forEach(b => {
-                b.classList.remove('border-white', 'scale-110');
-                b.classList.add('border-transparent');
-            });
-            btn.classList.remove('border-transparent');
-            btn.classList.add('border-white', 'scale-110');
-        }
-
-        function selectArtSize(r, btn) {
-            AudioSys.playPop();
-            selectedRadius = r;
-            document.querySelectorAll('.art-size-btn').forEach(b => {
-                b.className = 'art-size-btn py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 border border-slate-700';
-            });
-            btn.className = 'art-size-btn py-1.5 rounded-lg text-xs font-bold bg-sky-500 text-slate-950 border border-sky-300';
-        }
-
-        function initArtCanvas() {
-            const canvas = document.getElementById('art-canvas');
-            function addStamp(clientX, clientY) {
-                const rect = canvas.getBoundingClientRect();
-                const x = (clientX - rect.left) * (canvas.width / rect.width);
-                const y = (clientY - rect.top) * (canvas.height / rect.height);
-                artCircles.push({ x, y, r: selectedRadius, color: selectedColor });
-                AudioSys.playPop();
-                redrawArtCanvas();
-            }
-
-            canvas.addEventListener('mousedown', (e) => addStamp(e.clientX, e.clientY));
-            canvas.addEventListener('touchstart', (e) => {
-                e.preventDefault();
-                if (e.touches.length > 0) addStamp(e.touches[0].clientX, e.touches[0].clientY);
-            }, { passive: false });
-        }
-
-        let aiPresetIndex = 0;
-        function generateAIPattern(forceIdx = null) {
-            AudioSys.playCorrect();
-            artCircles = [];
-            const cx = 250, cy = 250;
-            const mode = forceIdx !== null ? forceIdx : (aiPresetIndex % 3);
-            aiPresetIndex++;
-
-            if (mode === 0) {
-                // 模式1：經典六瓣生命之花（大小完全相同的圓組成）
-                const r = 68;
-                artCircles.push({ x: cx, y: cy, r, color: '#facc15' });
-                const colors = ['#38bdf8', '#34d399', '#f472b6', '#c084fc', '#fb923c', '#38bdf8'];
-                for (let i = 0; i < 6; i++) {
-                    const angle = (i * 60) * Math.PI / 180;
-                    artCircles.push({
-                        x: cx + r * Math.cos(angle),
-                        y: cy + r * Math.sin(angle),
-                        r: r,
-                        color: colors[i]
-                    });
-                }
-                setAIMessage('✨ AI 生成了「六瓣幾何之花」！每個圓形的半徑都完全相等，圓周彼此穿過圓心，展現數學對稱之美！', 'success');
-            } else if (mode === 1) {
-                // 模式2：奧運/萬花筒雙環對稱圓
-                const r = 52;
-                for (let i = 0; i < 8; i++) {
-                    const angle = (i * 45) * Math.PI / 180;
-                    artCircles.push({
-                        x: cx + 85 * Math.cos(angle),
-                        y: cy + 85 * Math.sin(angle),
-                        r: r,
-                        color: i % 2 === 0 ? '#38bdf8' : '#34d399'
-                    });
-                }
-                artCircles.push({ x: cx, y: cy, r: r, color: '#facc15' });
-                setAIMessage('✨ AI 生成了「八方星環」！你也可以繼續點擊畫布，在周圍蓋上更多相同大小的圓形印章！', 'success');
-            } else {
-                // 模式3：同心圓與等邊三角陣列（呼應課後挑戰題！）
-                const r = 60;
-                const dist = r * 2; // 互不重疊相切
-                const angles = [-90, 30, 150];
-                const cols = ['#f472b6', '#38bdf8', '#34d399'];
-                angles.forEach((deg, idx) => {
-                    const rad = deg * Math.PI / 180;
-                    artCircles.push({
-                        x: cx + (dist / Math.sqrt(3)) * Math.cos(rad),
-                        y: cy + (dist / Math.sqrt(3)) * Math.sin(rad) + 15,
-                        r: r,
-                        color: cols[idx]
-                    });
-                });
-                setAIMessage('✨ 彩蛋提示！看看這三個大小相同、互不重疊的圓形——將它們的「圓心」連起來，中間就出現一個三角形囉！', 'success');
-            }
-            redrawArtCanvas();
-        }
-
-        function clearArtCanvas() {
-            AudioSys.playPop();
-            artCircles = [];
-            redrawArtCanvas();
-        }
-
-        function redrawArtCanvas() {
-            const canvas = document.getElementById('art-canvas');
-            if (!canvas) return;
-            const ctx = canvas.getContext('2d');
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-            // 背景微暗網格
-            ctx.fillStyle = '#090d16';
-            ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-            // 繪製所有圓形（半透明疊加展現幾何交集美感）
-            artCircles.forEach(c => {
-                ctx.save();
-                ctx.beginPath();
-                ctx.arc(c.x, c.y, c.r, 0, Math.PI * 2);
-                ctx.fillStyle = c.color + '26'; // 15% 透明度填充
-                ctx.fill();
-                ctx.lineWidth = 4;
-                ctx.strokeStyle = c.color;
-                ctx.stroke();
-
-                // 畫出微小圓心點
-                ctx.beginPath();
-                ctx.arc(c.x, c.y, 3, 0, Math.PI * 2);
-                ctx.fillStyle = '#ffffff';
-                ctx.fill();
-                ctx.restore();
-            });
-
-            // 右下角浮水印
-            ctx.fillStyle = 'rgba(255,255,255,0.5)';
-            ctx.font = 'bold 14px "Noto Sans TC", sans-serif';
-            ctx.textAlign = 'right';
-            ctx.fillText('榮譽圓形大偵探 • AI「圓」美作品', 482, 482);
-        }
-
-        function downloadArtCanvas() {
-            AudioSys.playCorrect();
-            const canvas = document.getElementById('art-canvas');
-            const link = document.createElement('a');
-            link.download = '我的圓美幾何藝術_圓形大偵探.png';
-            link.href = canvas.toDataURL('image/png');
-            link.click();
-            setAIMessage('💾 作品已成功下載！快與同學或老師分享你的「圓」美幾何藝術吧！', 'success');
-        }
-
-        // 啟動遊戲（預設載入第1關）
-        window.onload = () => {
-            loadLevel(1);
-        };
-    </script>
+      }
+    });
+    const demoTag = document.getElementById('demoTag');
+    if (demoTag) {
+      const genuinelyDone = [1, 2, 3, 4].every(k => completedStages.has(k));
+      demoTag.style.display = (teacherUnlocked && !genuinelyDone) ? 'inline-block' : 'none';
+    }
+    const toggleBtn = document.getElementById('teacherToggle');
+    if (toggleBtn) {
+      toggleBtn.classList.toggle('on', teacherUnlocked);
+      toggleBtn.textContent = teacherUnlocked ? '教師示範：已啟用（點擊鎖回）' : '教師示範：解鎖第 5 關';
+    }
+  }
+
+  function flashDots(stageNums) {
+    stageNums.forEach(sn => {
+      const dot = document.querySelector(`.step-dot[data-stage="${sn}"]`);
+      if (!dot) return;
+      dot.classList.remove('remind');
+      void dot.offsetWidth;
+      dot.classList.add('remind');
+    });
+  }
+
+  function setAI(text, mood = "") {
+    const bar = document.getElementById('aiBar');
+    const el = document.getElementById('aiMsg');
+    el.textContent = text;
+    el.className = "ai-msg " + mood;
+    bar.classList.remove('mood-warn', 'mood-good', 'shake-bar');
+    if (mood === 'warn') {
+      bar.classList.add('mood-warn');
+      void bar.offsetWidth;
+      bar.classList.add('shake-bar');
+    } else if (mood === 'good') {
+      bar.classList.add('mood-good');
+    }
+  }
+
+  function goStage(n) {
+    if (n === 5 && !isStage5Unlocked()) {
+      const missing = getMissingStages();
+      const label = missing.map(m => '第 ' + m + ' 關').join('、');
+      setAI(`第 5 關尚未解鎖呀！請先完成 ${label}，就能領取偵探徽章並開啟藝術工坊！`, "warn");
+      flashDots(missing);
+      return;
+    }
+    currentStage = n;
+    document.querySelectorAll('.stage').forEach(s => s.classList.remove('active'));
+    document.getElementById('stage' + n).classList.add('active');
+    updateProgressDots();
+
+    if (n === 1) {
+      setAI(completedStages.has(1)
+        ? "第 1 關已通關！你亦可以查看各條線段的特徵。"
+        : "第 1 關開始！細心觀察每條線的端點有沒有碰到「圓周」和「圓心」！");
+    } else if (n === 2) {
+      setAI(s2Solved
+        ? "第 2 關已通關！通過圓心的「直徑」就是連接圓周兩點最長的線段（10.0 cm）！"
+        : "用手指或滑桿上下拖拉橫線，找找看哪個位置長度最大！");
+    } else if (n === 3) {
+      setAI(completedStages.has(3)
+        ? "第 3 關已通關！你已經掌握直徑與半徑的 2 倍關係了！"
+        : "記住秘訣：直徑是半徑的 2 倍，半徑是直徑的一半！");
+    } else if (n === 4) {
+      updateStage4NextBtn();
+      setAI(completedStages.has(4)
+        ? "第 4 關已通關！兩個常見迷思都被你識破啦！"
+        : "大偵探上身！看看這兩位同學的說法有沒有漏洞？");
+    } else if (n === 5) {
+      if (!teacherUnlocked || [1, 2, 3, 4].every(k => completedStages.has(k))) {
+        completeStage(5);
+      }
+      initArtCanvasSize();
+      setAI("太棒了！你在藝術工坊點擊畫布，就能蓋上大小相同的圓形創作啦！", "good");
+    }
+  }
+
+  function completeStage(n) {
+    completedStages.add(n);
+    updateProgressDots();
+  }
+
+  function toggleTeacherMode() {
+    if (!teacherUnlocked) {
+      const ok = window.confirm("確定要啟用教師示範模式，提前解鎖第 5 關供課堂投影使用嗎？");
+      if (!ok) return;
+      teacherUnlocked = true;
+      updateProgressDots();
+      setAI("已啟用教師示範模式，現可點擊頂部「5」進入藝術工坊投影示範。", "good");
+    } else {
+      teacherUnlocked = false;
+      updateProgressDots();
+      if (currentStage === 5 && !isStage5Unlocked()) {
+        goStage(getMissingStages()[0] || 1);
+      } else {
+        setAI("已關閉教師示範模式。");
+      }
+    }
+  }
+
+  // ========== STAGE 1: 神眼辨識 ==========
+  let s1Step = 0;
+  const s1Solved = [false, false, false];
+  const s1Data = [
+    {
+      prompt: "任務 1/3：請直接點擊圖中真正的「直徑」！（提示：O 是圓心）",
+      correctId: "optA",
+      render(svg) {
+        svg.innerHTML = `
+          <circle cx="160" cy="160" r="120" fill="#F0F7FF" stroke="#1B365D" stroke-width="4"/>
+          <g class="clickable-line" data-opt="optB" onclick="s1Pick('optB', this)">
+            <line class="vis" x1="67.13" y1="84" x2="252.87" y2="84" stroke="#E11D48" stroke-width="8" stroke-linecap="round"/>
+            <line x1="67.13" y1="84" x2="252.87" y2="84" stroke="transparent" stroke-width="26"/>
+            <text x="160" y="70" text-anchor="middle" font-size="14" font-weight="bold" fill="#E11D48">紅線</text>
+          </g>
+          <g class="clickable-line" data-opt="optA" onclick="s1Pick('optA', this)">
+            <line class="vis" x1="47.24" y1="201.04" x2="272.76" y2="118.96" stroke="#1D6FA5" stroke-width="8" stroke-linecap="round"/>
+            <line x1="47.24" y1="201.04" x2="272.76" y2="118.96" stroke="transparent" stroke-width="26"/>
+            <text x="96" y="168" font-size="14" font-weight="bold" fill="#1D6FA5">藍線</text>
+          </g>
+          <g class="clickable-line" data-opt="optC" onclick="s1Pick('optC', this)">
+            <line class="vis" x1="90" y1="215" x2="230" y2="215" stroke="#EA580C" stroke-width="8" stroke-linecap="round"/>
+            <line x1="90" y1="215" x2="230" y2="215" stroke="transparent" stroke-width="26"/>
+            <text x="160" y="238" text-anchor="middle" font-size="14" font-weight="bold" fill="#EA580C">橙線</text>
+          </g>
+          <g class="clickable-line" data-opt="optD" onclick="s1Pick('optD', this)">
+            <line class="vis" x1="160" y1="160" x2="244.85" y2="244.85" stroke="#2A9D8F" stroke-width="8" stroke-linecap="round"/>
+            <line x1="160" y1="160" x2="244.85" y2="244.85" stroke="transparent" stroke-width="26"/>
+            <text x="220" y="198" font-size="14" font-weight="bold" fill="#2A9D8F">綠線</text>
+          </g>
+          <circle cx="160" cy="160" r="8" fill="#E9A825" stroke="#1B365D" stroke-width="2"/>
+          <text x="160" y="143" text-anchor="middle" font-size="14" font-weight="bold" fill="#1B365D">O</text>
+        `;
+      },
+      hints: {
+        optB: "再看清楚呀！紅線雖然碰到圓周兩點，但是它有沒有通過圓心 O 呢？",
+        optC: "哎呀！橙線的兩個端點沒有碰到外圍的圓周呢！",
+        optD: "綠線只由圓心連到圓周，它是「半徑」，不是直徑呀！"
+      },
+      okMsg: "好眼力！藍線連接圓周上兩點，又通過圓心 O，它就是真正的「直徑」！"
+    },
+    {
+      prompt: "任務 2/3：請點擊圖中真正的「半徑」！（提示：從圓心出發！）",
+      correctId: "optR",
+      render(svg) {
+        svg.innerHTML = `
+          <circle cx="160" cy="160" r="120" fill="#F0FDF4" stroke="#1B365D" stroke-width="4"/>
+          <g class="clickable-line" data-opt="optX1" onclick="s1Pick('optX1', this)">
+            <line class="vis" x1="78" y1="110" x2="180" y2="205" stroke="#9333EA" stroke-width="8" stroke-linecap="round"/>
+            <line x1="78" y1="110" x2="180" y2="205" stroke="transparent" stroke-width="26"/>
+            <text x="108" y="176" font-size="14" font-weight="bold" fill="#9333EA">紫線</text>
+          </g>
+          <g class="clickable-line" data-opt="optX2" onclick="s1Pick('optX2', this)">
+            <line class="vis" x1="160" y1="160" x2="90" y2="215" stroke="#EA580C" stroke-width="8" stroke-linecap="round"/>
+            <line x1="160" y1="160" x2="90" y2="215" stroke="transparent" stroke-width="26"/>
+            <text x="115" y="220" font-size="14" font-weight="bold" fill="#EA580C">橙線</text>
+          </g>
+          <g class="clickable-line" data-opt="optR" onclick="s1Pick('optR', this)">
+            <line class="vis" x1="160" y1="160" x2="263.92" y2="100" stroke="#2A9D8F" stroke-width="8" stroke-linecap="round"/>
+            <line x1="160" y1="160" x2="263.92" y2="100" stroke="transparent" stroke-width="26"/>
+            <text x="220" y="114" font-size="14" font-weight="bold" fill="#2A9D8F">綠線</text>
+          </g>
+          <g class="clickable-line" data-opt="optX3" onclick="s1Pick('optX3', this)">
+            <line class="vis" x1="40" y1="160" x2="280" y2="160" stroke="#1D6FA5" stroke-width="7" stroke-linecap="round"/>
+            <line x1="40" y1="160" x2="280" y2="160" stroke="transparent" stroke-width="26"/>
+            <text x="86" y="148" font-size="14" font-weight="bold" fill="#1D6FA5">藍線</text>
+          </g>
+          <circle cx="160" cy="160" r="8" fill="#E9A825" stroke="#1B365D" stroke-width="2"/>
+          <text x="160" y="142" text-anchor="middle" font-size="14" font-weight="bold" fill="#1B365D">O</text>
+        `;
+      },
+      hints: {
+        optX1: "紫線沒有連到圓心 O 呀！半徑必須從圓心出發！",
+        optX2: "橙線雖然由圓心出發，但另一端沒有碰到「圓周」呢！",
+        optX3: "藍線穿過圓心並連接兩邊圓周，它是「直徑」，不是半徑！"
+      },
+      okMsg: "破案成功！綠線一端在圓心 O、另一端在圓周上，這就是「半徑」！"
+    },
+    {
+      prompt: "任務 3/3：請點擊圓形正中央的「圓心」，再認識圍繞外面的「圓周」！",
+      correctId: "dotO",
+      render(svg) {
+        svg.innerHTML = `
+          <circle cx="160" cy="160" r="120" fill="#FFFBEB" stroke="#1B365D" stroke-width="5"/>
+          <text x="160" y="30" text-anchor="middle" font-size="15" font-weight="bold" fill="#1B365D">外圍曲線是「圓周」</text>
+          <line x1="40" y1="160" x2="280" y2="160" stroke="#94A3B8" stroke-width="2" stroke-dasharray="5,5"/>
+          <line x1="160" y1="40" x2="160" y2="280" stroke="#94A3B8" stroke-width="2" stroke-dasharray="5,5"/>
+          <g class="clickable-line" data-opt="dot1" onclick="s1Pick('dot1', this)">
+            <circle class="vis" cx="115" cy="120" r="15" fill="#D64045" stroke="#fff" stroke-width="2"/>
+            <text x="115" y="125" text-anchor="middle" font-size="13" font-weight="bold" fill="#fff">P</text>
+          </g>
+          <g class="clickable-line" data-opt="dotO" onclick="s1Pick('dotO', this)">
+            <circle class="vis" cx="160" cy="160" r="16" fill="#1D6FA5" stroke="#fff" stroke-width="2"/>
+            <text x="160" y="165" text-anchor="middle" font-size="13" font-weight="bold" fill="#fff">Q</text>
+          </g>
+          <g class="clickable-line" data-opt="dot2" onclick="s1Pick('dot2', this)">
+            <circle class="vis" cx="235" cy="235" r="15" fill="#2A9D8F" stroke="#fff" stroke-width="2"/>
+            <text x="235" y="240" text-anchor="middle" font-size="13" font-weight="bold" fill="#fff">R</text>
+          </g>
+        `;
+      },
+      hints: {
+        dot1: "點 P 偏到左上角了，不在兩條直徑的相交點呀！",
+        dot2: "點 R 靠近右下角，它也不是兩條直徑的相交點呀！"
+      },
+      okMsg: "完美！兩條直徑的相交點 Q 就是「圓心」，到圓周上每一點的距離都一樣！"
+    }
+  ];
+
+  function renderStage1() {
+    const item = s1Data[s1Step];
+    const svg = document.getElementById('s1Svg');
+    document.getElementById('s1Prompt').textContent = item.prompt;
+    item.render(svg);
+    svg.classList.toggle('svg-locked', s1Solved[s1Step]);
+    const btn = document.getElementById('s1NextBtn');
+    if (s1Solved[s1Step]) {
+      const target = svg.querySelector(`[data-opt="${item.correctId}"]`);
+      if (target) target.classList.add('line-correct');
+      btn.style.display = "inline-block";
+      btn.textContent = s1Step < s1Data.length - 1 ? "下一個線索 ➜" : "過關！前往第 2 關 ➜";
+    } else {
+      btn.style.display = "none";
+    }
+  }
+
+  function s1Pick(id, el) {
+    if (s1Solved[s1Step]) return;
+    const item = s1Data[s1Step];
+    if (id === item.correctId) {
+      s1Solved[s1Step] = true;
+      if (el) el.classList.add('line-correct');
+      document.getElementById('s1Svg').classList.add('svg-locked');
+      setAI(item.okMsg, "good");
+      if (s1Step === s1Data.length - 1) {
+        completeStage(1);
+      }
+      const btn = document.getElementById('s1NextBtn');
+      btn.style.display = "inline-block";
+      btn.textContent = s1Step < s1Data.length - 1 ? "下一個線索 ➜" : "過關！前往第 2 關 ➜";
+    } else {
+      if (el) {
+        el.classList.remove('flash-wrong');
+        void el.getBoundingClientRect();
+        el.classList.add('flash-wrong');
+      }
+      setAI(item.hints[id] || "再試一次！", "warn");
+    }
+  }
+
+  function advanceStage1() {
+    if (s1Step < s1Data.length - 1) {
+      s1Step++;
+      renderStage1();
+      setAI("繼續努力！細心分辨每一個線索。");
+    } else {
+      completeStage(1);
+      goStage(2);
+    }
+  }
+  renderStage1();
+
+  // ========== STAGE 2: 尋找最長線段 ==========
+  const s2Svg = document.getElementById('s2Svg');
+  let draggingS2 = false;
+  let s2Solved = false;
+
+  function updateDragY(dy, silent = false) {
+    const R = 120;
+    dy = Math.max(-112, Math.min(112, dy));
+    if (Math.abs(dy) <= 5) dy = 0; // 自動吸附圓心
+    const y = 160 + dy;
+    const half = Math.sqrt(Math.max(0, R * R - dy * dy));
+    const x1 = 160 - half;
+    const x2 = 160 + half;
+
+    const line = document.getElementById('dragLine');
+    const eL = document.getElementById('dragEndL');
+    const eR = document.getElementById('dragEndR');
+    const hit = document.getElementById('dragHit');
+    const glowGroup = document.getElementById('dragGlowGroup');
+    const centerDot = document.getElementById('s2CenterDot');
+
+    line.setAttribute('x1', x1); line.setAttribute('x2', x2);
+    line.setAttribute('y1', y); line.setAttribute('y2', y);
+    eL.setAttribute('cx', x1); eL.setAttribute('cy', y);
+    eR.setAttribute('cx', x2); eR.setAttribute('cy', y);
+    hit.setAttribute('y', y - 24);
+    document.getElementById('s2Slider').value = dy;
+
+    const lenCm = ((2 * half) / 240 * 10).toFixed(1);
+    const readout = document.getElementById('rulerReadout');
+    if (dy === 0) {
+      line.setAttribute('stroke', '#E9A825');
+      eL.setAttribute('fill', '#E9A825');
+      eR.setAttribute('fill', '#E9A825');
+      centerDot.setAttribute('r', '9');
+      glowGroup.classList.add('on');
+      readout.textContent = "線段長度：10.0 cm（通過圓心＝直徑！）";
+      readout.classList.add('win');
+      s2Solved = true;
+      completeStage(2);
+      document.getElementById('s2NextBtn').style.display = "inline-block";
+      if (!silent) {
+        setAI("找到啦！愈接近圓心愈長，通過圓心的「直徑」就是連接圓周兩點最長的線段（10.0 cm）！", "good");
+      }
+    } else {
+      line.setAttribute('stroke', '#1D6FA5');
+      eL.setAttribute('fill', '#1D6FA5');
+      eR.setAttribute('fill', '#1D6FA5');
+      centerDot.setAttribute('r', '7');
+      glowGroup.classList.remove('on');
+      readout.textContent = "線段長度：" + lenCm + " cm";
+      readout.classList.remove('win');
+      if (!silent && !s2Solved) {
+        setAI(Math.abs(dy) < 35 ? "很接近圓心啦！再移近一點點試試看！" : "往圓心 O 的方向移動，觀察尺規數字怎樣變化！");
+      }
+    }
+  }
+
+  function clientYToSvgDy(clientY) {
+    const pt = s2Svg.createSVGPoint();
+    pt.x = 0; pt.y = clientY;
+    const ctm = s2Svg.getScreenCTM();
+    if (!ctm) return 0;
+    const svgP = pt.matrixTransform(ctm.inverse());
+    return svgP.y - 160;
+  }
+
+  s2Svg.addEventListener('pointerdown', (e) => {
+    draggingS2 = true;
+    if (s2Svg.setPointerCapture) {
+      try { s2Svg.setPointerCapture(e.pointerId); } catch (_) {}
+    }
+    updateDragY(clientYToSvgDy(e.clientY));
+  });
+  s2Svg.addEventListener('pointermove', (e) => {
+    if (!draggingS2) return;
+    updateDragY(clientYToSvgDy(e.clientY));
+  });
+  function stopDragS2(e) {
+    if (!draggingS2) return;
+    draggingS2 = false;
+    if (s2Svg.releasePointerCapture && e && e.pointerId !== undefined) {
+      try { s2Svg.releasePointerCapture(e.pointerId); } catch (_) {}
+    }
+  }
+  s2Svg.addEventListener('pointerup', stopDragS2);
+  s2Svg.addEventListener('pointercancel', stopDragS2);
+  updateDragY(-96, true); // 初始化時不覆寫歡迎詞
+
+  // ========== STAGE 3: 寶箱密碼鎖 ==========
+  let s3Step = 0;
+  let s3Input = "";
+  const s3Solved = [false, false];
+  const s3Data = [
+    {
+      prompt: "題目 1/2：圓形的半徑是 6 cm，請問它的直徑是多少 cm？",
+      ans: 12,
+      render(svg) {
+        svg.innerHTML = `
+          <circle cx="120" cy="120" r="88" fill="#F0F7FF" stroke="#1B365D" stroke-width="4"/>
+          <line x1="32" y1="120" x2="208" y2="120" stroke="#1D6FA5" stroke-width="4" stroke-dasharray="6,5"/>
+          <line x1="120" y1="120" x2="208" y2="120" stroke="#2A9D8F" stroke-width="7"/>
+          <circle cx="120" cy="120" r="7" fill="#E9A825" stroke="#1B365D" stroke-width="2"/>
+          <text x="164" y="108" text-anchor="middle" font-size="14" font-weight="bold" fill="#2A9D8F">半徑 6 cm</text>
+          <text x="120" y="146" text-anchor="middle" font-size="14" font-weight="bold" fill="#1D6FA5">直徑 = ? cm</text>
+        `;
+      },
+      hint: "想一想呀：直徑剛好是半徑的 2 倍，6 × 2 等於多少呢？",
+      ok: "開鎖成功！直徑 ＝ 6 × 2 ＝ 12 cm！"
+    },
+    {
+      prompt: "題目 2/2：圓形的直徑是 18 cm，請問它的半徑是多少 cm？",
+      ans: 9,
+      render(svg) {
+        svg.innerHTML = `
+          <circle cx="120" cy="120" r="88" fill="#FFFBEB" stroke="#1B365D" stroke-width="4"/>
+          <line x1="32" y1="120" x2="208" y2="120" stroke="#1D6FA5" stroke-width="7"/>
+          <line x1="120" y1="120" x2="120" y2="32" stroke="#2A9D8F" stroke-width="5" stroke-dasharray="6,4"/>
+          <circle cx="120" cy="120" r="7" fill="#E9A825" stroke="#1B365D" stroke-width="2"/>
+          <text x="120" y="146" text-anchor="middle" font-size="14" font-weight="bold" fill="#1D6FA5">直徑 18 cm</text>
+          <text x="158" y="75" text-anchor="middle" font-size="14" font-weight="bold" fill="#2A9D8F">半徑 = ? cm</text>
+        `;
+      },
+      hint: "在同一個圓內，半徑是直徑的一半！18 ÷ 2 是多少呢？",
+      ok: "嘩！寶箱打開了！半徑 ＝ 18 ÷ 2 ＝ 9 cm！"
+    }
+  ];
+
+  function renderStage3() {
+    const q = s3Data[s3Step];
+    document.getElementById('s3Prompt').textContent = q.prompt;
+    q.render(document.getElementById('s3Svg'));
+    const ansEl = document.getElementById('s3Ans');
+    const chest = document.getElementById('chestIcon');
+    const nextBtn = document.getElementById('s3NextBtn');
+    const checkBtn = document.getElementById('s3CheckBtn');
+    ansEl.classList.remove('error', 'ok');
+    chest.classList.remove('shake', 'unlock');
+
+    if (s3Solved[s3Step]) {
+      s3Input = String(q.ans);
+      ansEl.textContent = s3Input;
+      ansEl.classList.add('ok');
+      chest.textContent = "🔓";
+      checkBtn.style.display = "none";
+      nextBtn.style.display = "inline-block";
+      nextBtn.textContent = s3Step < s3Data.length - 1 ? "下一題 ➜" : "過關！前往第 4 關 ➜";
+    } else {
+      s3Input = "";
+      ansEl.textContent = "?";
+      chest.textContent = "🔒";
+      checkBtn.style.display = "inline-block";
+      nextBtn.style.display = "none";
+    }
+  }
+  function s3Key(d) {
+    if (s3Solved[s3Step] || s3Input.length >= 2) return;
+    s3Input += d;
+    const ansEl = document.getElementById('s3Ans');
+    ansEl.classList.remove('error');
+    ansEl.textContent = s3Input;
+  }
+  function s3Backspace() {
+    if (s3Solved[s3Step] || !s3Input) return;
+    s3Input = s3Input.slice(0, -1);
+    const ansEl = document.getElementById('s3Ans');
+    ansEl.classList.remove('error');
+    ansEl.textContent = s3Input || "?";
+  }
+  function s3Clear() {
+    if (s3Solved[s3Step]) return;
+    s3Input = "";
+    const ansEl = document.getElementById('s3Ans');
+    ansEl.classList.remove('error');
+    ansEl.textContent = "?";
+  }
+  function s3Check() {
+    if (s3Solved[s3Step]) return;
+    const ansEl = document.getElementById('s3Ans');
+    const chest = document.getElementById('chestIcon');
+    if (!s3Input) {
+      setAI("請先用數字鍵輸入答案呀！", "warn");
+      return;
+    }
+    const q = s3Data[s3Step];
+    if (parseInt(s3Input, 10) === q.ans) {
+      s3Solved[s3Step] = true;
+      ansEl.classList.remove('error');
+      ansEl.classList.add('ok');
+      chest.textContent = "🔓";
+      chest.classList.remove('shake', 'unlock');
+      void chest.offsetWidth;
+      chest.classList.add('unlock');
+      setAI(q.ok, "good");
+      if (s3Step === s3Data.length - 1) {
+        completeStage(3);
+      }
+      document.getElementById('s3CheckBtn').style.display = "none";
+      const btn = document.getElementById('s3NextBtn');
+      btn.style.display = "inline-block";
+      btn.textContent = s3Step < s3Data.length - 1 ? "下一題 ➜" : "過關！前往第 4 關 ➜";
+    } else {
+      chest.textContent = "🔒";
+      chest.classList.remove('shake', 'unlock');
+      ansEl.classList.remove('error');
+      void chest.offsetWidth;
+      chest.classList.add('shake');
+      ansEl.classList.add('error');
+      setAI(q.hint, "warn");
+    }
+  }
+  function s3Advance() {
+    if (s3Step < s3Data.length - 1) {
+      s3Step++;
+      renderStage3();
+      setAI("再挑戰最後一個寶箱密碼鎖！");
+    } else {
+      completeStage(3);
+      goStage(4);
+    }
+  }
+  // 支援電腦實體鍵盤操作（僅在第 3 關啟用，避免干擾筆記輸入框）
+  document.addEventListener('keydown', (e) => {
+    if (currentStage !== 3) return;
+    if (e.key >= '0' && e.key <= '9') {
+      s3Key(e.key);
+    } else if (e.key === 'Backspace') {
+      e.preventDefault();
+      s3Backspace();
+    } else if (e.key === 'Escape') {
+      s3Clear();
+    } else if (e.key === 'Enter') {
+      if (s3Solved[s3Step]) s3Advance();
+      else s3Check();
+    }
+  });
+  renderStage3();
+
+  // ========== STAGE 4: 偵探抓錯處 ==========
+  let s4Step = 0;
+  const s4Solved = [false, false];
+  const s4Data = [
+    {
+      claim: "案件 1/2：小明說：「圖中的藍線連接圓周兩點，所以一定是直徑！」他說得對嗎？",
+      isTrue: false,
+      render(svg, reveal) {
+        svg.innerHTML = `
+          <circle cx="140" cy="120" r="88" fill="#F0F7FF" stroke="#1B365D" stroke-width="4"/>
+          <line x1="64.98" y1="74" x2="215.02" y2="74" stroke="#1D6FA5" stroke-width="7" stroke-linecap="round"/>
+          <circle cx="140" cy="120" r="7" fill="#E9A825" stroke="#1B365D" stroke-width="2"/>
+          <text x="140" y="142" text-anchor="middle" font-size="14" font-weight="bold" fill="#1B365D">圓心 O</text>
+          ${reveal ? `
+            <line x1="140" y1="74" x2="140" y2="113" stroke="#D64045" stroke-width="4" stroke-dasharray="4,4"/>
+            <polyline points="140,84 150,84 150,74" fill="none" stroke="#D64045" stroke-width="2"/>
+            <text x="140" y="56" text-anchor="middle" font-size="13" font-weight="bold" fill="#D64045">✘ 沒有通過圓心 O！</text>
+          ` : ''}
+        `;
+      },
+      okMsg: "捉到破綻了！這條藍線沒有通過圓心 O，所以它不是直徑！",
+      wrongMsg: "再細心看看圓心 O 的位置！藍線有沒有穿過圓心 O 呢？"
+    },
+    {
+      claim: "案件 2/2：小華說：「這三條半徑方向不同，所以長度一定不同！」她說得對嗎？",
+      isTrue: false,
+      render(svg, reveal) {
+        const col = reveal ? "#2A9D8F" : "#1D6FA5";
+        svg.innerHTML = `
+          <circle cx="140" cy="120" r="88" fill="#F0FDF4" stroke="#1B365D" stroke-width="4"/>
+          <line x1="140" y1="120" x2="222.69" y2="89.9" stroke="${col}" stroke-width="6" stroke-linecap="round"/>
+          <line x1="140" y1="120" x2="67.91" y2="69.53" stroke="${col}" stroke-width="6" stroke-linecap="round"/>
+          <line x1="140" y1="120" x2="117.22" y2="205.0" stroke="${col}" stroke-width="6" stroke-linecap="round"/>
+          ${reveal ? `
+            <line x1="179.3" y1="99.31" x2="183.4" y2="110.59" stroke="#D64045" stroke-width="3" stroke-linecap="round"/>
+            <line x1="100.52" y1="99.67" x2="107.4" y2="89.85" stroke="#D64045" stroke-width="3" stroke-linecap="round"/>
+            <line x1="134.41" y1="164.05" x2="122.81" y2="160.95" stroke="#D64045" stroke-width="3" stroke-linecap="round"/>
+            <text x="140" y="22" text-anchor="middle" font-size="13" font-weight="bold" fill="#065F46">✔ OA = OB = OC，長度全部相等！</text>
+          ` : ''}
+          <circle cx="140" cy="120" r="7" fill="#E9A825" stroke="#1B365D" stroke-width="2"/>
+          <text x="155" y="138" font-size="13" font-weight="bold" fill="#1B365D">O</text>
+          <text x="236" y="88" font-size="13" font-weight="bold" fill="#1B365D">A</text>
+          <text x="53" y="65" font-size="13" font-weight="bold" fill="#1B365D">B</text>
+          <text x="113" y="222" text-anchor="middle" font-size="13" font-weight="bold" fill="#1B365D">C</text>
+        `;
+      },
+      okMsg: "你真是圓形大專家！在同一個圓內，無論方向怎樣變，所有半徑的長度都完全相等！",
+      wrongMsg: "再想一想活動三量度過的數據：同一個圓內的半徑，長度會不會不同呢？"
+    }
+  ];
+
+  function updateStage4NextBtn() {
+    const btn = document.getElementById('s4NextBtn');
+    if (!s4Solved[s4Step]) {
+      btn.style.display = "none";
+      return;
+    }
+    btn.style.display = "inline-block";
+    if (s4Step < s4Data.length - 1) {
+      btn.textContent = "下一宗案件 ➜";
+    } else if (isStage5Unlocked()) {
+      btn.textContent = "領取偵探徽章＆藝術工坊 ➜";
+    } else {
+      const missing = getMissingStages();
+      btn.textContent = `先完成第 ${missing[0]} 關解鎖工坊 ➜`;
+    }
+  }
+
+  function renderStage4() {
+    const c = s4Data[s4Step];
+    document.getElementById('s4Claim').textContent = c.claim;
+    c.render(document.getElementById('s4Svg'), s4Solved[s4Step]);
+    document.getElementById('s4TrueBtn').disabled = s4Solved[s4Step];
+    document.getElementById('s4FalseBtn').disabled = s4Solved[s4Step];
+    document.getElementById('s4Card').classList.remove('shake-wrong');
+    updateStage4NextBtn();
+  }
+  function s4Answer(choice) {
+    if (s4Solved[s4Step]) return;
+    const c = s4Data[s4Step];
+    const card = document.getElementById('s4Card');
+    if (choice === c.isTrue) {
+      s4Solved[s4Step] = true;
+      c.render(document.getElementById('s4Svg'), true);
+      document.getElementById('s4TrueBtn').disabled = true;
+      document.getElementById('s4FalseBtn').disabled = true;
+      if (s4Step === s4Data.length - 1) {
+        completeStage(4);
+      }
+      updateStage4NextBtn();
+      if (s4Step === s4Data.length - 1 && !isStage5Unlocked()) {
+        const missing = getMissingStages().map(m => '第 ' + m + ' 關').join('、');
+        setAI(c.okMsg + ` 還差 ${missing} 就解鎖第 5 關藝術工坊了！`, "good");
+      } else {
+        setAI(c.okMsg, "good");
+      }
+    } else {
+      card.classList.remove('shake-wrong');
+      void card.offsetWidth;
+      card.classList.add('shake-wrong');
+      setAI(c.wrongMsg, "warn");
+    }
+  }
+  function s4Advance() {
+    if (s4Step < s4Data.length - 1) {
+      s4Step++;
+      renderStage4();
+      setAI("看看最後一宗案件！");
+    } else {
+      completeStage(4);
+      if (isStage5Unlocked()) {
+        completeStage(5);
+        goStage(5);
+      } else {
+        const missing = getMissingStages();
+        flashDots(missing);
+        goStage(missing[0]);
+      }
+    }
+  }
+  renderStage4();
+
+  // ========== STAGE 5: AI 圓美藝術工坊 ==========
+  const artCanvas = document.getElementById('artCanvas');
+  const ctx = artCanvas.getContext('2d');
+  const LOGICAL_W = 460;
+  const LOGICAL_H = 310;
+  let curColor = '#1D6FA5';
+  const STAMP_R = 46;
+  let artHistory = []; // 保存每一步繪圖指令清單，支援無損復原
+  let currentOps = [];
+
+  function initArtCanvasSize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const targetW = Math.round(LOGICAL_W * dpr);
+    const targetH = Math.round(LOGICAL_H * dpr);
+    if (artCanvas.width !== targetW || artCanvas.height !== targetH) {
+      artCanvas.width = targetW;
+      artCanvas.height = targetH;
+      ctx.setTransform(targetW / LOGICAL_W, 0, 0, targetH / LOGICAL_H, 0, 0);
+      redrawArt();
+    }
+  }
+
+  function snapshotPush() {
+    if (artHistory.length >= 40) artHistory.shift();
+    artHistory.push(currentOps.slice());
+    updateUndoBtn();
+  }
+
+  function updateUndoBtn() {
+    document.getElementById('undoBtn').disabled = artHistory.length === 0;
+  }
+
+  function pickColor(hex, el) {
+    curColor = hex;
+    document.querySelectorAll('.swatch').forEach(s => s.classList.remove('active'));
+    el.classList.add('active');
+  }
+
+  function drawStamp(x, y, r, strokeColor, fillAlpha = 0.16) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fillStyle = strokeColor;
+    ctx.globalAlpha = fillAlpha;
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = strokeColor;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(x, y, 4, 0, Math.PI * 2);
+    ctx.fillStyle = '#E9A825';
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function renderPresetContent(type) {
+    const cx = LOGICAL_W / 2;
+    const cy = LOGICAL_H / 2;
+    if (type === 'flower') {
+      const r = 56;
+      const palette = ['#1D6FA5', '#2A9D8F', '#E9A825', '#D64045', '#1B365D', '#0D9488'];
+      drawStamp(cx, cy, r, '#1B365D', 0.08);
+      for (let i = 0; i < 6; i++) {
+        const a = i * Math.PI / 3;
+        drawStamp(cx + Math.cos(a) * r, cy + Math.sin(a) * r, r, palette[i], 0.16);
+      }
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, cy, r * 2, 0, Math.PI * 2);
+      ctx.strokeStyle = '#1B365D';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+      ctx.restore();
+    } else if (type === 'rings') {
+      const r = 50;
+      const pts = [
+        [cx - 110, cy - 22, '#1D6FA5'],
+        [cx, cy - 22, '#1B365D'],
+        [cx + 110, cy - 22, '#D64045'],
+        [cx - 55, cy + 28, '#E9A825'],
+        [cx + 55, cy + 28, '#2A9D8F']
+      ];
+      pts.forEach(([x, y, col]) => drawStamp(x, y, r, col, 0.12));
+    } else if (type === 'challenge') {
+      const r = 46;
+      const p1 = [cx - 108, cy + 52]; // (122, 207)
+      const p2 = [cx + 108, cy + 52]; // (338, 207)
+      const p3 = [cx, cy - 58];       // (230, 97) -> 兩腰 154.16 px，底邊 216.00 px，明顯等腰且互不重疊
+      [p1, p2, p3].forEach(([x, y]) => drawStamp(x, y, r, '#1D6FA5', 0.18));
+      ctx.save();
+      ctx.setLineDash([7, 6]);
+      ctx.strokeStyle = '#D64045';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(p1[0], p1[1]);
+      ctx.lineTo(p2[0], p2[1]);
+      ctx.lineTo(p3[0], p3[1]);
+      ctx.closePath();
+      ctx.stroke();
+
+      // 兩腰等長刻度記號
+      ctx.setLineDash([]);
+      ctx.lineWidth = 3;
+      [[p1, p3], [p2, p3]].forEach(([a, b]) => {
+        const mx = (a[0] + b[0]) / 2;
+        const my = (a[1] + b[1]) / 2;
+        const dx = b[0] - a[0];
+        const dy = b[1] - a[1];
+        const L = Math.hypot(dx, dy);
+        const nx = -dy / L;
+        const ny = dx / L;
+        ctx.beginPath();
+        ctx.moveTo(mx - nx * 8, my - ny * 8);
+        ctx.lineTo(mx + nx * 8, my + ny * 8);
+        ctx.stroke();
+      });
+
+      // 白底文字膠囊標籤（置於底邊下方，避免遮擋圓形）
+      const label = '連接三個圓心 → 等腰三角形！';
+      ctx.font = 'bold 15px "Microsoft JhengHei", "PingFang HK", sans-serif';
+      const tw = ctx.measureText(label).width;
+      const lx = cx - tw / 2 - 12;
+      const ly = cy + 68;
+      ctx.fillStyle = 'rgba(255,255,255,0.92)';
+      ctx.strokeStyle = '#D64045';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect ? ctx.roundRect(lx, ly, tw + 24, 28, 14) : ctx.rect(lx, ly, tw + 24, 28);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#B91C1C';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(label, cx, ly + 14);
+      ctx.restore();
+    }
+  }
+
+  function redrawArt() {
+    ctx.clearRect(0, 0, LOGICAL_W, LOGICAL_H);
+    currentOps.forEach(op => {
+      if (op.type === 'stamp') {
+        drawStamp(op.x, op.y, op.r, op.color);
+      } else if (op.type === 'preset') {
+        renderPresetContent(op.name);
+      }
+    });
+  }
+
+  function clearArt() {
+    if (currentOps.length === 0) return;
+    snapshotPush();
+    currentOps = [];
+    redrawArt();
+    setAI("畫布已清空，隨時可以重新創作等圓圖案！");
+  }
+
+  function undoArt() {
+    if (artHistory.length === 0) return;
+    currentOps = artHistory.pop();
+    redrawArt();
+    updateUndoBtn();
+  }
+
+  artCanvas.addEventListener('pointerdown', (e) => {
+    initArtCanvasSize();
+    const rect = artCanvas.getBoundingClientRect();
+    const x = (e.clientX - rect.left) * (LOGICAL_W / rect.width);
+    const y = (e.clientY - rect.top) * (LOGICAL_H / rect.height);
+    snapshotPush();
+    currentOps.push({ type: 'stamp', x, y, r: STAMP_R, color: curColor });
+    drawStamp(x, y, STAMP_R, curColor);
+  });
+
+  function drawPreset(type) {
+    initArtCanvasSize();
+    snapshotPush();
+    currentOps = [{ type: 'preset', name: type }];
+    redrawArt();
+    if (type === 'flower') {
+      setAI("「六圓花瓣」完成！每一個小圓的半徑都一樣大，所以排出來超級對稱！", "good");
+    } else if (type === 'rings') {
+      setAI("「五環交疊」完成！試試看在空位加上你自己的等圓印章！", "good");
+    } else if (type === 'challenge') {
+      setAI("彩蛋提示！三個大小相同的圓互不重疊，把三個圓心連起來就出現「等腰三角形」（紅線兩腰等長）啦！", "good");
+    }
+  }
+
+  // 破案筆記自動暫存
+  const NOTE_KEY = 'p5_circle_detective_note_v2';
+  const noteBox = document.getElementById('noteBox');
+  const noteStatus = document.getElementById('noteStatus');
+  try {
+    const saved = localStorage.getItem(NOTE_KEY);
+    if (saved) {
+      noteBox.value = saved;
+      noteStatus.textContent = '已載入上次暫存筆記';
+    }
+  } catch (_) {}
+  noteBox.addEventListener('input', () => {
+    try {
+      localStorage.setItem(NOTE_KEY, noteBox.value);
+      noteStatus.textContent = noteBox.value ? '已自動暫存於此裝置' : '';
+    } catch (_) {
+      noteStatus.textContent = '';
+    }
+  });
+
+  initArtCanvasSize();
+  updateProgressDots();
+</script>
 </body>
 </html>
